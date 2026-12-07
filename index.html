@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#991b1b" />
+  <title>Kho VTP - Hệ thống Quản lý &amp; Điều hành</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=20261207v3" />
+</head>
+<body>
+  <div class="vtp-shell">
+    <!-- ==================== TOP COMMAND HEADER ==================== -->
+    <header class="vtp-header">
+      <div class="vtp-header-top">
+        <div class="vtp-brand-wrap">
+          <a class="vtp-brand" href="#overview">
+            <img class="vtp-logo" src="daidung-logo.png" alt="Logo Đại Dũng" onerror="this.style.display='none'" />
+            <div class="vtp-brand-text">
+              <span class="vtp-brand-name">KHO VTP <span class="vtp-tag">HUB</span></span>
+              <span class="vtp-brand-sub">Hệ thống Quản lý Tồn kho &amp; Nhập xuất</span>
+            </div>
+          </a>
+        </div>
+
+        <div class="vtp-header-tools">
+          <span class="data-status" id="dataStatus">Nguồn: Google Sheets · ZMM07 &amp; MB51</span>
+          <a class="vtp-tool-link" href="https://docs.google.com/spreadsheets/d/1MZc2w_GY5RS0oMwVcBcfo9NN1l0m54j7q57GlGacKAw/edit?gid=1647974832#gid=1647974832" target="_blank" rel="noopener noreferrer">↗ Google Sheets</a>
+          <button type="button" id="exportCsvBtn" class="vtp-btn vtp-btn-ghost" title="Xuất dữ liệu theo bộ lọc hiện tại">⬇ Xuất CSV</button>
+          <button type="button" id="refreshBtn" class="vtp-btn vtp-btn-primary"><span>↻</span> Làm mới</button>
+        </div>
+      </div>
+
+      <!-- Horizontal Workspace Navigation Tabs -->
+      <div class="vtp-nav-bar">
+        <nav class="vtp-tabs" aria-label="Các trang báo cáo">
+          <a class="side-btn active" data-page="overview" href="#overview"><span class="tab-num">01</span>Tổng quan</a>
+          <a class="side-btn" data-page="stock" href="#stock"><span class="tab-num">02</span>Tồn kho</a>
+          <a class="side-btn" data-page="movements" href="#movements"><span class="tab-num">03</span>Nhập – xuất</a>
+          <a class="side-btn" data-page="projects" href="#projects"><span class="tab-num">04</span>Dự án &amp; NCC</a>
+          <a class="side-btn" data-page="compare" href="#compare"><span class="tab-num">05</span>So sánh kỳ</a>
+          <a class="side-btn" data-page="details" href="#details"><span class="tab-num">06</span>Dữ liệu chi tiết</a>
+          <a class="side-btn" data-page="daily" href="#daily"><span class="tab-num">07</span>Báo cáo ngày</a>
+          <a class="side-btn side-btn-3d" data-page="warehouse3d" href="#warehouse3d"><span class="tab-num">3D</span>Kho 3D ✦</a>
+        </nav>
+
+        <div class="vtp-quick-pills" aria-label="Lọc nhanh trạng thái">
+          <button type="button" class="quick-pill pill-green" id="quickPositive"><i></i>Còn tồn</button>
+          <button type="button" class="quick-pill pill-amber" id="quickBlocked"><i></i>Có Block</button>
+          <button type="button" class="quick-pill pill-red" id="quickNonPositive"><i></i>Tồn ≤ 0</button>
+          <button type="button" class="quick-pill pill-reset" id="resetFilterBtn">↺ Xóa lọc</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ==================== WORKSPACE CONTENT ==================== -->
+    <main class="vtp-main">
+      <!-- Page Hero Banner -->
+      <div class="vtp-page-banner">
+        <div>
+          <p class="vtp-crumb">KHO VTP <span>/</span> <span id="pageEyebrow">TỔNG QUAN</span></p>
+          <h1><span id="pageTitle">Bàn điều hành kho VTP</span></h1>
+          <p class="vtp-subtitle" id="pageSubtitle">Một góc nhìn rõ ràng cho toàn bộ vật tư, tồn kho và nhập xuất.</p>
+        </div>
+        <div class="vtp-banner-meta">
+          <span class="vtp-updated-pill" id="overviewUpdated">Đang đồng bộ dữ liệu...</span>
+        </div>
+      </div>
+
+      <!-- Shared Compact Filter Ribbon (Top of Workspace) -->
+      <section class="vtp-filter-bar" id="filterSection">
+        <div class="vtp-filter-grid">
+          <label class="filter-search">Tìm nhanh (Mã, tên, lô, dự án, NCC, chứng từ)
+            <input type="text" id="searchFilter" placeholder="Gõ để lọc dữ liệu ngay lập tức..." />
+          </label>
+          <label>Kho (Sloc)
+            <select id="warehouseFilter"><option value="">Tất cả kho</option></select>
+          </label>
+          <label>Phân nhóm vật tư
+            <select id="groupFilter"><option value="">Tất cả phân nhóm</option></select>
+          </label>
+          <label>Trạng thái tồn
+            <select id="stockStatusFilter">
+              <option value="">Tất cả trạng thái</option>
+              <option value="positive">Còn tồn (&gt; 0)</option>
+              <option value="blocked">Có tồn Block (&gt; 0)</option>
+              <option value="nonpositive">Tồn ≤ 0</option>
+              <option value="unknown">Chưa rõ số tồn</option>
+            </select>
+          </label>
+          <label>Đơn vị biểu đồ
+            <select id="unitFilter"><option value="">Đang tải...</option></select>
+          </label>
+          <label>Nhà máy (Plant)
+            <select id="plantFilter"><option value="">Tất cả nhà máy</option></select>
+          </label>
+          <label>Từ ngày (MB51)
+            <input type="date" id="fromDate" />
+          </label>
+          <label>Đến ngày (MB51)
+            <input type="date" id="toDate" />
+          </label>
+        </div>
+      </section>
+
+      <!-- ==================== 01 / TỔNG QUAN ==================== -->
+      <section class="page-view" id="page-overview" data-view="overview">
+        <section class="kpi-grid" id="kpiGrid">
+          <article class="kpi-card" style="--kpi-color: #2563eb">
+            <div class="kpi-topline"><p>Tổng tồn kho</p><span class="kpi-icon">ST</span></div>
+            <h3 id="kpiStock" class="kpi-stock-multi">-</h3>
+            <span class="kpi-note">Tách riêng theo đơn vị · ZMM07</span>
+          </article>
+          <article class="kpi-card" style="--kpi-color: #0d9488">
+            <div class="kpi-topline"><p>Tồn khả dụng (UU)</p><span class="kpi-icon">UU</span></div>
+            <h3 id="kpiAvailable" class="kpi-stock-multi">-</h3>
+            <span class="kpi-note">Sẵn sàng cấp phát</span>
+          </article>
+          <article class="kpi-card" style="--kpi-color: #d97706">
+            <div class="kpi-topline"><p>Tồn khóa (Block)</p><span class="kpi-icon">BL</span></div>
+            <h3 id="kpiBlocked">-</h3>
+            <span class="kpi-note" id="kpiBlockedNote">Số dòng có tồn block</span>
+            <div class="kpi-move-split" id="kpiBlockedSplit"></div>
+          </article>
+          <article class="kpi-card" style="--kpi-color: #7c3aed">
+            <div class="kpi-topline"><p>Giao dịch MB51</p><span class="kpi-icon">MV</span></div>
+            <h3 id="kpiMove">-</h3>
+            <span class="kpi-note">Dòng phát sinh theo kỳ lọc</span>
+            <div class="kpi-move-split" id="kpiMoveSplit"></div>
+          </article>
+          <article class="kpi-card" style="--kpi-color: #0284c7">
+            <div class="kpi-topline"><p>Mã vật tư &amp; Kho</p><span class="kpi-icon">VT</span></div>
+            <h3 id="kpiMaterial">-</h3>
+            <span class="kpi-note" id="kpiMaterialNote">Mã vật tư duy nhất</span>
+            <div class="kpi-move-split" id="kpiMaterialSplit"></div>
+          </article>
+          <article class="kpi-card" style="--kpi-color: #db2777">
+            <div class="kpi-topline"><p>Dự án &amp; Đối tác</p><span class="kpi-icon">DA</span></div>
+            <h3 id="kpiProject">-</h3>
+            <span class="kpi-note">Dự án đang có tồn</span>
+            <div class="kpi-move-split" id="kpiProjectSplit"></div>
+          </article>
+        </section>
+
+        <!-- Bento 2-Column Overview: Table Left + Quick Hub Right -->
+        <div class="overview-bento">
+          <section class="vtp-card table-wrap report-table-wrap">
+            <div class="table-header">
+              <div>
+                <h2>Tóm tắt tồn kho theo phân nhóm</h2>
+                <p class="table-subtitle">Tách riêng từng đơn vị tính · ảnh chụp tồn hiện tại từ ZMM07 · bấm dòng để lọc</p>
+              </div>
+              <span id="overviewStockCount">0 dòng</span>
+            </div>
+            <div class="table-scroll">
+              <table class="report-table">
+                <thead>
+                  <tr>
+                    <th>Phân nhóm vật tư</th>
+                    <th>Số mã</th>
+                    <th>Tồn khả dụng (UU)</th>
+                    <th>Tồn Block</th>
+                    <th>Tổng tồn</th>
+                    <th>Đơn vị</th>
+                  </tr>
+                </thead>
+                <tbody id="overviewStockBody"></tbody>
+              </table>
+            </div>
+            <div class="table-pagination" data-pagination="overviewStock">
+              <button type="button" data-direction="-1">← Trước</button>
+              <span>Trang 1 / 1</span>
+              <button type="button" data-direction="1">Sau →</button>
+            </div>
+          </section>
+
+          <aside class="overview-side-hub">
+            <a href="#warehouse3d" class="hub-card hub-card-3d">
+              <span class="hub-kicker">DIGITAL TWIN · 7 DÃY KỆ</span>
+              <strong>Mở mô hình Kho 3D</strong>
+              <small>Quan sát trực quan 7 dãy kệ &amp; từng tầng, bật X-Ray Heatmap và gán vị trí vật tư →</small>
+            </a>
+            <a href="#stock" class="hub-card">
+              <span class="hub-kicker">02 · TỒN KHO</span>
+              <strong>Phân tích &amp; Gộp theo Lô</strong>
+              <small>Biểu đồ phân nhóm, kho Sloc, gộp trùng mã &amp; lô và xem đủ 20 trường ZMM07 →</small>
+            </a>
+            <a href="#movements" class="hub-card">
+              <span class="hub-kicker">03 · NHẬP – XUẤT</span>
+              <strong>Dòng chảy MB51 theo tháng</strong>
+              <small>Xu hướng nhập – xuất, phân bổ loại nghiệp vụ và top vật tư biến động →</small>
+            </a>
+            <a href="#daily" class="hub-card">
+              <span class="hub-kicker">07 · BÁO CÁO NGÀY</span>
+              <strong>Tổng hợp &amp; In báo cáo ngày</strong>
+              <small>Gộp phát sinh theo ngày, bung chi tiết từng chứng từ và in PDF ngay →</small>
+            </a>
+            <p class="data-caveat">Tổng tồn lấy trực tiếp từ cột Tổng tồn của Google Sheets (ZMM07), tách riêng theo đơn vị tính. Bộ lọc ngày chỉ áp dụng cho dữ liệu MB51.</p>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ==================== 02 / TỒN KHO ==================== -->
+      <section class="page-view" id="page-stock" data-view="stock" hidden>
+        <section class="chart-grid">
+          <article class="vtp-card chart-card stock-card">
+            <div class="chart-title">
+              <div>
+                <h3>Tổng tồn theo phân nhóm vật tư</h3>
+                <p class="chart-kicker" id="stockBarKicker">Theo đơn vị tính đang chọn · bấm thanh cột để xem chi tiết từng mã trong nhóm</p>
+              </div>
+              <label class="inline-select">Xem nhanh phân nhóm
+                <select id="stockGroupSelect" aria-label="Xem chi tiết tồn kho theo nhóm vật tư">
+                  <option value="">Chọn phân nhóm vật tư</option>
+                </select>
+              </label>
+            </div>
+            <div id="chartStockGroupBar" class="chart stock-chart-tall"></div>
+            <div id="stockDetails" class="stock-details" hidden>
+              <div class="stock-details-header">
+                <div>
+                  <h4 id="stockDetailsTitle"></h4>
+                  <p>Đã gộp theo mã vật tư, lô và đơn vị tính · bấm dòng để xem đủ 20 trường ZMM07</p>
+                </div>
+                <button type="button" id="closeStockDetails" class="vtp-btn vtp-btn-soft">Đóng</button>
+              </div>
+              <div class="stock-details-scroll">
+                <table class="stock-details-table">
+                  <thead>
+                    <tr><th>Mã vật tư</th><th>Tên vật tư</th><th>Kho</th><th>Lô</th><th>Tổng tồn</th><th>Đơn vị</th></tr>
+                  </thead>
+                  <tbody id="stockDetailsBody"></tbody>
+                </table>
+              </div>
+              <p id="stockDetailsEmpty" class="stock-details-empty" hidden>Không có dữ liệu tồn kho cho bộ lọc hiện tại.</p>
+            </div>
+          </article>
+
+          <article class="vtp-card chart-card chart-half">
+            <div class="chart-title">
+              <div>
+                <h3>Cơ cấu tồn kho theo Kho (Sloc)</h3>
+                <p class="chart-kicker">Tỷ trọng theo đơn vị tính đang chọn</p>
+              </div>
+            </div>
+            <div id="chartStockWarehousePie" class="chart"></div>
+          </article>
+
+          <article class="vtp-card chart-card chart-half">
+            <div class="chart-title">
+              <div>
+                <h3>Top 10 vật tư tồn lớn nhất</h3>
+                <p class="chart-kicker">So sánh Tồn khả dụng (UU) và Tồn Block</p>
+              </div>
+            </div>
+            <div id="chartTopMaterials" class="chart"></div>
+          </article>
+        </section>
+
+        <section class="vtp-card table-wrap report-table-wrap">
+          <div class="table-header">
+            <div>
+              <h2>Danh sách tồn kho chi tiết</h2>
+              <p class="table-subtitle">Đã gộp cộng dồn các dòng cùng Mã vật tư &amp; Lô · nhấn vào dòng để xem đủ 20 cột ZMM07 và gán kệ 3D</p>
+            </div>
+            <span id="stockReportCount">0 dòng</span>
+          </div>
+          <div class="table-scroll">
+            <table class="report-table">
+              <thead>
+                <tr>
+                  <th>Phân nhóm</th>
+                  <th>Kho (Sloc)</th>
+                  <th>Mã vật tư</th>
+                  <th>Tên vật tư</th>
+                  <th>Lô</th>
+                  <th>Tổng tồn</th>
+                  <th>Đơn vị</th>
+                </tr>
+              </thead>
+              <tbody id="stockReportBody"></tbody>
+            </table>
+          </div>
+          <div class="table-pagination" data-pagination="stockReport">
+            <button type="button" data-direction="-1">← Trước</button>
+            <span>Trang 1 / 1</span>
+            <button type="button" data-direction="1">Sau →</button>
+          </div>
+        </section>
+      </section>
+
+      <!-- ==================== 03 / NHẬP – XUẤT ==================== -->
+      <section class="page-view" id="page-movements" data-view="movements" hidden>
+        <section class="chart-grid">
+          <article class="vtp-card chart-card trend-card">
+            <div class="chart-title chart-title-trend">
+              <div>
+                <h3>Xu hướng nhập – xuất kho theo tháng (MB51)</h3>
+                <p class="chart-kicker">Cột xanh: Nhập · Cột cam: Xuất · Đường tím: Biến động ròng</p>
+              </div>
+              <div class="trend-controls">
+                <label>Phân nhóm
+                  <select id="trendGroup" aria-label="Phân nhóm biểu đồ nhập xuất"></select>
+                </label>
+                <label>Đơn vị tính
+                  <select id="trendUnit" aria-label="Đơn vị biểu đồ nhập xuất"></select>
+                </label>
+                <label class="checkbox-inline">
+                  <input type="checkbox" id="hideFlaggedMovements" />
+                  <span>Ẩn Deleted / Reversal</span>
+                </label>
+              </div>
+            </div>
+            <div id="chartInboundTrend" class="chart"></div>
+            <p class="chart-kicker" id="trendUnitNote">Chọn đơn vị tính để thống kê nhập – xuất chính xác.</p>
+          </article>
+
+          <article class="vtp-card chart-card chart-half">
+            <div class="chart-title">
+              <div>
+                <h3>Phân bổ theo Loại nghiệp vụ (Movement Type)</h3>
+                <p class="chart-kicker">Top loại nghiệp vụ theo số dòng giao dịch</p>
+              </div>
+            </div>
+            <div id="chartMovementTypes" class="chart"></div>
+          </article>
+
+          <article class="vtp-card chart-card chart-half">
+            <div class="chart-title">
+              <div>
+                <h3>Top vật tư biến động mạnh nhất</h3>
+                <p class="chart-kicker">Tổng trị tuyệt đối nhập + xuất theo đơn vị đang chọn</p>
+              </div>
+            </div>
+            <div id="chartTopMoveMaterials" class="chart"></div>
+          </article>
+        </section>
+
+        <section class="vtp-card table-wrap report-table-wrap">
+          <div class="table-header">
+            <div>
+              <h2>Chi tiết nhập – xuất theo tháng &amp; mã vật tư</h2>
+              <p class="table-subtitle">Theo phân nhóm và đơn vị đang chọn ở biểu đồ</p>
+            </div>
+            <span id="movementReportCount">0 dòng</span>
+          </div>
+          <div class="table-scroll">
+            <table class="report-table">
+              <thead>
+                <tr><th>Tháng</th><th>Mã vật tư</th><th>Tên vật tư</th><th>Nhập</th><th>Xuất</th><th>Biến động ròng</th><th>Đơn vị</th></tr>
+              </thead>
+              <tbody id="movementReportBody"></tbody>
+            </table>
+          </div>
+          <div class="table-pagination" data-pagination="movementReport">
+            <button type="button" data-direction="-1">← Trước</button>
+            <span>Trang 1 / 1</span>
+            <button type="button" data-direction="1">Sau →</button>
+          </div>
+        </section>
+      </section>
+
+      <!-- ==================== 04 / DỰ ÁN & NCC ==================== -->
+      <section class="page-view" id="page-projects" data-view="projects" hidden>
+        <section class="chart-grid">
+          <article class="vtp-card chart-card consumption-card">
+            <div class="chart-title chart-title-trend">
+              <div>
+                <h3 id="projectChartTitle">Tồn kho theo Dự án</h3>
+                <p class="chart-kicker">Bấm vào thanh bất kỳ để xem chi tiết danh mục vật tư bên dưới</p>
+              </div>
+              <div class="trend-controls consumption-controls">
+                <label>Chiều phân tích
+                  <select id="projectDimension">
+                    <option value="project">Theo Tên dự án</option>
+                    <option value="vendor">Theo Nhà cung cấp (NCC)</option>
+                    <option value="customer">Theo Khách hàng</option>
+                  </select>
+                </label>
+                <label>Đơn vị tính
+                  <select id="projectUnit"></select>
+                </label>
+              </div>
+            </div>
+            <div id="chartProjects" class="chart consumption-chart"></div>
+            <p class="chart-kicker" id="projectNote"></p>
+
+            <div class="stock-details" id="projectDetails" hidden>
+              <div class="stock-details-header">
+                <div>
+                  <h4 id="projectDetailsTitle"></h4>
+                  <p id="projectDetailsSummary"></p>
+                </div>
+                <button type="button" id="closeProjectDetails" class="vtp-btn vtp-btn-soft">Đóng chi tiết</button>
+              </div>
+              <div class="stock-details-scroll">
+                <table class="stock-details-table">
+                  <thead>
+                    <tr><th>Phân nhóm</th><th>Kho</th><th>Mã vật tư</th><th>Tên vật tư</th><th>Lô</th><th>Tổng tồn</th><th>Đơn vị</th></tr>
+                  </thead>
+                  <tbody id="projectDetailsBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <section class="vtp-card table-wrap report-table-wrap">
+          <div class="table-header">
+            <div>
+              <h2>Bảng chi tiết tồn kho theo Dự án / NCC</h2>
+              <p class="table-subtitle">Lọc nhanh trong bảng theo tên dự án, NCC, mã hoặc tên vật tư</p>
+            </div>
+            <span id="projectReportCount">0 dòng</span>
+          </div>
+          <label class="table-search">Tìm trong bảng
+            <input id="projectReportSearch" type="search" placeholder="Tên dự án, NCC, mã hoặc tên vật tư..." />
+          </label>
+          <div class="table-scroll">
+            <table class="report-table">
+              <thead>
+                <tr><th>Dự án</th><th>Nhà cung cấp / KH</th><th>Kho</th><th>Mã vật tư</th><th>Tên vật tư</th><th>Tổng tồn</th><th>Đơn vị</th></tr>
+              </thead>
+              <tbody id="projectReportBody"></tbody>
+            </table>
+          </div>
+          <div class="table-pagination" data-pagination="projectReport">
+            <button type="button" data-direction="-1">← Trước</button>
+            <span>Trang 1 / 1</span>
+            <button type="button" data-direction="1">Sau →</button>
+          </div>
+        </section>
+      </section>
+
+      <!-- ==================== 05 / SO SÁNH KỲ ==================== -->
+      <section class="page-view" id="page-compare" data-view="compare" hidden>
+        <section class="vtp-card comparison-controls">
+          <div class="comparison-top">
+            <label>Kiểu so sánh
+              <select id="compareMode">
+                <option value="day">Ngày với ngày</option>
+                <option value="month" selected>Tháng với tháng</option>
+                <option value="twoMonths">Hai tháng bất kỳ với hai tháng bất kỳ</option>
+                <option value="quarter">Quý với quý</option>
+              </select>
+            </label>
+            <label>Phân nhóm vật tư <select id="compareGroup"></select></label>
+            <label>Mã vật tư <select id="compareMaterial"></select></label>
+            <label>Đơn vị tính <select id="compareUnit"></select></label>
+          </div>
+          <div class="period-grid">
+            <fieldset class="period-card">
+              <legend>Kỳ A</legend>
+              <label data-compare-mode="day">Ngày <input type="date" id="compareDayA" /></label>
+              <label data-compare-mode="month twoMonths">Tháng thứ nhất <input type="month" id="compareMonthA1" /></label>
+              <label data-compare-mode="twoMonths">Tháng thứ hai <input type="month" id="compareMonthA2" /></label>
+              <label data-compare-mode="quarter">Năm <input type="number" id="compareYearA" min="1900" max="9999" step="1" /></label>
+              <label data-compare-mode="quarter">Quý
+                <select id="compareQuarterA">
+                  <option value="1">Quý 1</option><option value="2">Quý 2</option>
+                  <option value="3">Quý 3</option><option value="4">Quý 4</option>
+                </select>
+              </label>
+            </fieldset>
+            <fieldset class="period-card period-b">
+              <legend>Kỳ B</legend>
+              <label data-compare-mode="day">Ngày <input type="date" id="compareDayB" /></label>
+              <label data-compare-mode="month twoMonths">Tháng thứ nhất <input type="month" id="compareMonthB1" /></label>
+              <label data-compare-mode="twoMonths">Tháng thứ hai <input type="month" id="compareMonthB2" /></label>
+              <label data-compare-mode="quarter">Năm <input type="number" id="compareYearB" min="1900" max="9999" step="1" /></label>
+              <label data-compare-mode="quarter">Quý
+                <select id="compareQuarterB">
+                  <option value="1">Quý 1</option><option value="2">Quý 2</option>
+                  <option value="3">Quý 3</option><option value="4">Quý 4</option>
+                </select>
+              </label>
+            </fieldset>
+          </div>
+          <p class="comparison-note">Kỳ so sánh thay thế bộ lọc ngày chung; bộ lọc kho, nhóm và tìm kiếm vẫn áp dụng. Số dương là nhập, trị tuyệt đối số âm là xuất.</p>
+          <p id="compareError" class="comparison-error" role="alert" hidden></p>
+        </section>
+
+        <div id="comparisonResults">
+          <div class="comparison-summary" id="comparisonSummary"></div>
+          <section class="chart-grid" style="margin-top:18px">
+            <article class="vtp-card chart-card chart-half">
+              <div class="chart-title">
+                <div>
+                  <h3>Nhập – xuất theo kỳ</h3>
+                  <p class="chart-kicker">Tổng số lượng cho vật tư và đơn vị đang chọn</p>
+                </div>
+              </div>
+              <div id="chartCompareFlow" class="chart"></div>
+            </article>
+            <article class="vtp-card chart-card chart-half">
+              <div class="chart-title">
+                <div>
+                  <h3>Xuất kho theo phân nhóm vật tư</h3>
+                  <p class="chart-kicker">So sánh Kỳ A và Kỳ B theo từng phân nhóm</p>
+                </div>
+              </div>
+              <div id="chartCompareGroups" class="chart"></div>
+            </article>
+          </section>
+          <section class="vtp-card table-wrap report-table-wrap">
+            <div class="table-header">
+              <div>
+                <h2>Bảng đối chiếu hai kỳ</h2>
+                <p class="table-subtitle">Chênh lệch = B − A · % so với A · “—” khi A bằng 0</p>
+              </div>
+              <span id="compareReportCount">0 dòng</span>
+            </div>
+            <div class="table-scroll">
+              <table class="report-table">
+                <thead>
+                  <tr><th>Chỉ tiêu / Phân nhóm</th><th>Kỳ A</th><th>Kỳ B</th><th>Chênh lệch</th><th>Thay đổi</th><th>Đơn vị</th></tr>
+                </thead>
+                <tbody id="compareReportBody"></tbody>
+              </table>
+            </div>
+            <div class="table-pagination" data-pagination="compareReport">
+              <button type="button" data-direction="-1">← Trước</button>
+              <span>Trang 1 / 1</span>
+              <button type="button" data-direction="1">Sau →</button>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <!-- ==================== 06 / DỮ LIỆU CHI TIẾT ==================== -->
+      <section class="page-view" id="page-details" data-view="details" hidden>
+        <div class="detail-switch-bar">
+          <div class="detail-tabs">
+            <button type="button" class="daily-btn daily-btn-accent" data-detail-tab="zmm07">Bảng tồn kho ZMM07</button>
+            <button type="button" class="daily-btn" data-detail-tab="mb51">Nhật ký giao dịch MB51</button>
+          </div>
+          <span class="table-subtitle">Dữ liệu gốc chỉ đọc từ Google Sheets · bấm vào dòng ZMM07 để xem đủ 20 cột</span>
+        </div>
+
+        <section class="vtp-card table-wrap report-table-wrap" id="detailZmm07Wrap">
+          <div class="table-header">
+            <div>
+              <h2>Bảng dữ liệu tồn kho ZMM07</h2>
+              <p class="table-subtitle">Hiển thị toàn bộ dòng tồn kho khớp bộ lọc</p>
+            </div>
+            <span id="detailZmm07Count">0 dòng</span>
+          </div>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Nhà máy</th><th>Kho</th><th>Phân nhóm</th><th>Mã VT</th><th>Tên vật tư</th>
+                  <th>Lô</th><th>Tồn UU</th><th>Block</th><th>Tổng tồn</th><th>ĐVT</th><th>Dự án</th><th>Nhà cung cấp</th>
+                </tr>
+              </thead>
+              <tbody id="detailZmm07Body"></tbody>
+            </table>
+          </div>
+          <div class="table-pagination" data-pagination="detailZmm07">
+            <button type="button" data-direction="-1">← Trước</button>
+            <span>Trang 1 / 1</span>
+            <button type="button" data-direction="1">Sau →</button>
+          </div>
+        </section>
+
+        <section class="vtp-card table-wrap report-table-wrap" id="detailMb51Wrap" hidden>
+          <div class="table-header">
+            <div>
+              <h2>Nhật ký giao dịch MB51</h2>
+              <p class="table-subtitle">Dữ liệu chứng từ nhập – xuất từ Google Sheets</p>
+            </div>
+            <span id="detailMb51Count">0 dòng</span>
+          </div>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Ngày hạch toán</th><th>Kho</th><th>Phân nhóm</th><th>Mã VT</th><th>Tên vật tư</th>
+                  <th>Lô</th><th>Nghiệp vụ</th><th>Chứng từ</th><th>Số lượng</th><th>ĐVT</th><th>Đánh dấu</th>
+                </tr>
+              </thead>
+              <tbody id="detailMb51Body"></tbody>
+            </table>
+          </div>
+          <div class="table-pagination" data-pagination="detailMb51">
+            <button type="button" data-direction="-1">← Trước</button>
+            <span>Trang 1 / 1</span>
+            <button type="button" data-direction="1">Sau →</button>
+          </div>
+        </section>
+      </section>
+
+      <!-- ==================== 07 / BÁO CÁO NGÀY ==================== -->
+      <section class="page-view" id="page-daily" data-view="daily" hidden>
+        <section class="vtp-card daily-toolbar">
+          <div class="daily-controls">
+            <label>Ngày báo cáo
+              <input type="date" id="dailyReportDate" />
+            </label>
+            <label>Kho (Sloc)
+              <select id="dailyWarehouseFilter"><option value="">Tất cả kho</option></select>
+            </label>
+            <label>Phân nhóm
+              <select id="dailyGroupFilter"><option value="">Tất cả phân nhóm</option></select>
+            </label>
+          </div>
+          <div class="daily-actions">
+            <button type="button" id="btnDailyToday" class="daily-btn">Hôm nay</button>
+            <button type="button" id="btnDailyLatest" class="daily-btn">Ngày mới nhất có dữ liệu</button>
+            <button type="button" id="btnDailyPrint" class="daily-btn daily-btn-dark">🖨 In / Xuất PDF</button>
+          </div>
+        </section>
+
+        <div class="daily-title-row">
+          <h2 id="dailyReportHeading">Báo cáo tồn kho &amp; nhập – xuất trong ngày</h2>
+          <p id="dailyReportSubtitle">Tổng hợp tồn kho hiện tại và phát sinh nhập – xuất theo ngày chọn</p>
+        </div>
+
+        <section class="kpi-grid daily-kpi-grid">
+          <article class="kpi-card" style="--kpi-color: #0d9488">
+            <div class="kpi-topline"><p>Nhập trong ngày</p><span class="kpi-icon">IN</span></div>
+            <h3 id="dailyInCount">0</h3>
+            <span class="kpi-note" id="dailyInNote">0 dòng nhập</span>
+            <div class="kpi-move-split" id="dailyInUnits"></div>
+          </article>
+          <article class="kpi-card" style="--kpi-color: #dc2626">
+            <div class="kpi-topline"><p>Xuất trong ngày</p><span class="kpi-icon">OUT</span></div>
+            <h3 id="dailyOutCount">0</h3>
+            <span class="kpi-note" id="dailyOutNote">0 dòng xuất</span>
+            <div class="kpi-move-split" id="dailyOutUnits"></div>
+          </article>
+          <article class="kpi-card" style="--kpi-color: #2563eb">
+            <div class="kpi-topline"><p>Tồn kho hiện tại</p><span class="kpi-icon">ST</span></div>
+            <h3 id="dailyStockSummary">-</h3>
+            <span class="kpi-note" id="dailyStockNote">Ảnh chụp tồn hiện tại</span>
+          </article>
+          <article class="kpi-card" style="--kpi-color: #7c3aed">
+            <div class="kpi-topline"><p>Chứng từ phát sinh</p><span class="kpi-icon">CT</span></div>
+            <h3 id="dailyDocCount">0</h3>
+            <span class="kpi-note" id="dailyDocNote">Số chứng từ trong ngày</span>
+          </article>
+        </section>
+
+        <section class="vtp-card table-wrap report-table-wrap daily-hero-table">
+          <div class="table-header">
+            <div>
+              <h2>Tổng hợp Nhập – Xuất trong ngày</h2>
+              <p class="table-subtitle">Gộp tổng theo Chiều &amp; Mã vật tư · bấm vào từng dòng để xem chi tiết các lượt phát sinh</p>
+            </div>
+            <span id="dailyMovementReportCount">0 dòng</span>
+          </div>
+          <div class="table-scroll">
+            <table class="report-table">
+              <thead>
+                <tr>
+                  <th>Loại</th><th>Kho</th><th>Phân nhóm</th><th>Mã vật tư</th><th>Tên vật tư</th>
+                  <th>Nghiệp vụ</th><th>Số lượng</th><th>Đơn vị</th><th>Tồn hiện tại</th>
+                </tr>
+              </thead>
+              <tbody id="dailyMovementReportBody"></tbody>
+            </table>
+          </div>
+          <div class="table-pagination" data-pagination="dailyMovementReport">
+            <button type="button" data-direction="-1">← Trước</button>
+            <span>Trang 1 / 1</span>
+            <button type="button" data-direction="1">Sau →</button>
+          </div>
+        </section>
+
+        <section class="vtp-card table-wrap report-table-wrap">
+          <div class="table-header">
+            <div>
+              <h2>Tóm tắt Tồn kho hiện tại</h2>
+              <p class="table-subtitle">Gộp theo phân nhóm vật tư và tách riêng từng đơn vị tính</p>
+            </div>
+            <span id="dailyStockReportCount">0 dòng</span>
+          </div>
+          <div class="table-scroll">
+            <table class="report-table">
+              <thead>
+                <tr><th>Phân nhóm vật tư</th><th>Số mã tồn</th><th>Tồn UU</th><th>Tồn Block</th><th>Tổng tồn</th><th>Đơn vị</th></tr>
+              </thead>
+              <tbody id="dailyStockReportBody"></tbody>
+            </table>
+          </div>
+          <div class="table-pagination" data-pagination="dailyStockReport">
+            <button type="button" data-direction="-1">← Trước</button>
+            <span>Trang 1 / 1</span>
+            <button type="button" data-direction="1">Sau →</button>
+          </div>
+        </section>
+      </section>
+
+      <!-- ==================== 3D / KHO 3D ==================== -->
+      <section class="page-view" id="page-warehouse3d" data-view="warehouse3d" hidden>
+        <div id="warehouse3dStage" class="warehouse-3d-stage">
+          <div id="warehouse3dCanvasWrap" class="warehouse-3d-canvas"></div>
+
+          <div class="hud3d-topbar">
+            <div class="hud3d-presets" id="hud3dPresets" role="toolbar" aria-label="Góc máy 3D">
+              <button type="button" class="hud3d-btn is-active" data-cam-preset="iso">Góc 3D</button>
+              <button type="button" class="hud3d-btn" data-cam-preset="top">Mặt bằng</button>
+              <button type="button" class="hud3d-btn" data-cam-preset="front">Nhìn trước</button>
+              <button type="button" class="hud3d-btn" data-cam-preset="side">Nhìn bên</button>
+            </div>
+            <div class="hud3d-actions">
+              <button type="button" id="btn3dAssign" class="hud3d-btn hud3d-btn-accent">⚙ Gán kệ vật tư</button>
+              <button type="button" id="btn3dAutoTour" class="hud3d-btn">↻ Tự động quay</button>
+              <button type="button" id="btn3dXray" class="hud3d-btn">◈ X-Ray Heatmap</button>
+              <button type="button" id="btn3dFullscreen" class="hud3d-btn">⛶ Toàn màn hình</button>
+            </div>
+          </div>
+
+          <div id="hud3dTelemetry" class="hud3d-telemetry"></div>
+          <div id="hud3dTooltip" class="hud3d-tooltip" hidden></div>
+
+          <aside id="hud3dInspector" class="hud3d-inspector" hidden>
+            <div class="hud3d-inspector-head">
+              <div>
+                <span id="hud3dInspectorZone" class="hud3d-inspector-zone"></span>
+                <h3 id="hud3dInspectorTitle"></h3>
+              </div>
+              <button type="button" id="btn3dCloseInspector" aria-label="Đóng">✕</button>
+            </div>
+            <div id="hud3dInspectorBody" class="hud3d-inspector-body"></div>
+          </aside>
+        </div>
+      </section>
+
+      <footer class="vtp-footer">
+        <span>© KHO VTP HUB · ĐẠI DŨNG</span>
+        <span>Đồng bộ chỉ đọc từ Google Sheets (ZMM07 &amp; MB51)</span>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Slide-over Detail Drawer for 20 ZMM07 fields -->
+  <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
+  <aside class="detail-drawer" id="detailDrawer" role="dialog" aria-modal="true" hidden>
+    <div class="drawer-head">
+      <div>
+        <span class="drawer-kicker" id="drawerKicker">CHI TIẾT VẬT TƯ · ZMM07</span>
+        <h3 id="drawerTitle">—</h3>
+      </div>
+      <button type="button" id="drawerClose" aria-label="Đóng">✕</button>
+    </div>
+    <div class="drawer-body" id="drawerBody"></div>
+    <div class="drawer-foot" id="drawerFoot"></div>
+  </aside>
+
+  <!-- Modal: Tự chọn kệ & tầng để vật tư -->
+  <div class="drawer-backdrop" id="shelfModalBackdrop" hidden></div>
+  <section class="shelf-modal" id="shelfModal" role="dialog" aria-modal="true" aria-labelledby="shelfModalTitle" hidden>
+    <div class="drawer-head">
+      <div>
+        <span class="drawer-kicker">SẮP XẾP KHO 3D</span>
+        <h3 id="shelfModalTitle">Tự chọn kệ &amp; tầng để vật tư</h3>
+      </div>
+      <button type="button" id="shelfModalClose" aria-label="Đóng">✕</button>
+    </div>
+    <div class="shelf-modal-bar">
+      <div class="detail-tabs">
+        <button type="button" class="daily-btn daily-btn-accent" data-assign-tab="items">Theo Mã vật tư</button>
+        <button type="button" class="daily-btn" data-assign-tab="groups">Theo Phân nhóm</button>
+      </div>
+      <input type="search" id="shelfAssignSearch" placeholder="Tìm mã vật tư, tên vật tư hoặc phân nhóm..." />
+    </div>
+    <div class="shelf-modal-body" id="shelfModalBody"></div>
+    <div class="drawer-foot shelf-modal-foot">
+      <div class="shelf-foot-left">
+        <button type="button" class="daily-btn" id="btnExportShelves">⬇ Xuất cấu hình</button>
+        <label class="daily-btn shelf-import-btn">⬆ Nhập cấu hình<input type="file" id="inputImportShelves" accept="application/json" hidden /></label>
+        <button type="button" class="daily-btn" id="btnResetShelves">↺ Đặt lại mặc định</button>
+      </div>
+      <button type="button" class="daily-btn daily-btn-dark" id="shelfModalDone">Xong</button>
+    </div>
+  </section>
+
+  <div id="loading" class="loading-overlay">
+    <div class="spinner"></div>
+    <p id="loadingText">Đang tải dữ liệu Kho VTP từ Google Sheets...</p>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.146.0/build/three.min.js"></script>
+  <script src="warehouse3d.js?v=20261207v2"></script>
+  <script src="app.js?v=20261207v2"></script>
+</body>
+</html>
