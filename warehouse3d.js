@@ -2,25 +2,28 @@
 (function () {
   "use strict";
 
-  const px = (x) => ((x - 208.5) * 6) / 297;
-  const pz = (y) => ((y - 275.5) * 10.2) / 503;
+  const ROOM_W = 11.2;
+  const px = (x) => ((x - 208.5) * ROOM_W) / 297;
+  const pz = (y) => ((y - 562.5) * 10.2) / 503;
 
-  // Đúng 6 kệ + Gầm cầu thang theo tọa độ mặt bằng gốc
+  // 9 vị trí kho đánh mã chuẩn dễ kiểm soát: Khu A (A1, A2), Sàn (S1), Khu B 5 tầng (B1–B6)
   const SHELF_SPECS = [
-    { id: "ke-1", name: "Kệ 1 · 2 tầng", zone: "KHU PHÍA TRÊN (NGANG)", x1: 109, x2: 279, y1: 24, y2: 69, levels: 2, color: 0xb8895d, edge: 0x805e40, hex: "#bb8b59", labelY: 1.95, labelW: 2.15 },
-    { id: "ke-2a", name: "Kệ 2A · 5 tầng", zone: "KHU GIỮA (DỌC TRÁI)", x1: 63, x2: 108, y1: 242, y2: 482, levels: 5, color: 0x6288a4, edge: 0x365c79, hex: "#527c9a", labelY: 3.05, labelW: 1.75 },
-    { id: "ke-2b", name: "Kệ 2B · 5 tầng", zone: "KHU GIỮA (DỌC GIỮA-TRÁI)", x1: 151, x2: 196, y1: 242, y2: 451, levels: 5, color: 0x6288a4, edge: 0x365c79, hex: "#527c9a", labelY: 3.05, labelW: 1.75 },
-    { id: "ke-2c", name: "Kệ 2C · 5 tầng", zone: "KHU GIỮA (DỌC GIỮA-PHẢI)", x1: 225, x2: 270, y1: 242, y2: 451, levels: 5, color: 0x6288a4, edge: 0x365c79, hex: "#527c9a", labelY: 3.05, labelW: 1.75 },
-    { id: "ke-2d", name: "Kệ 2D · 5 tầng", zone: "KHU GIỮA (DỌC PHẢI)", x1: 313, x2: 357, y1: 242, y2: 482, levels: 5, color: 0x6288a4, edge: 0x365c79, hex: "#527c9a", labelY: 3.05, labelW: 1.75 },
-    { id: "ke-2e", name: "Kệ 2E · 5 tầng", zone: "KHU PHÍA DƯỚI (NGANG)", x1: 63, x2: 357, y1: 482, y2: 527, levels: 5, color: 0x4f789a, edge: 0x2d4f6b, hex: "#426c92", labelY: 3.08, labelW: 2.2 },
-    { id: "ke-3", name: "Kệ 3 · 2 tầng", zone: "NỀN TRẮNG GÓC TRÊN PHẢI", x1: 295, x2: 349, y1: 42, y2: 222, levels: 2, color: 0xe26038, edge: 0x9e3b1c, hex: "#ef805a", labelY: 1.98, labelW: 2.0, isOrange: true }
+    { id: "ke-1", name: "A1 · Kệ cửa vào (2T)", zone: "KHU A · CỬA VÀO", x1: 109, x2: 279, y1: 24, y2: 69, levels: 2, color: 0xb8895d, edge: 0x805e40, hex: "#bb8b59", labelY: 2.28, labelW: 2.25 },
+    { id: "ke-3", name: "A2 · Kệ nền trắng (2T)", zone: "KHU A · NỀN TRẮNG", x1: 295, x2: 349, y1: 42, y2: 222, levels: 2, color: 0xe26038, edge: 0x9e3b1c, hex: "#ef805a", labelY: 2.3, labelW: 2.25, isOrange: true },
+    { id: "san-chat-hang", name: "S1 · Sàn chất hàng", zone: "KHU SÀN · CAO 5CM", x1: 265, x2: 354, y1: 448, y2: 696, levels: 1, color: 0x8a9aa6, edge: 0x526370, hex: "#94a3b8", labelY: 1.45, labelW: 2.15, isPlatform: true },
+    { id: "ke-2a", name: "B1 · Dọc trái dài (5T)", zone: "KHU B · KỆ 5 TẦNG", x1: 63, x2: 108, y1: 491, y2: 1056, levels: 5, color: 0x6288a4, edge: 0x365c79, hex: "#527c9a", labelY: 3.68, labelW: 2.1 },
+    { id: "ke-2b", name: "B2 · Giữa trái (5T)", zone: "KHU B · KỆ 5 TẦNG", x1: 165, x2: 210, y1: 751, y2: 960, levels: 5, color: 0x6288a4, edge: 0x365c79, hex: "#527c9a", labelY: 3.68, labelW: 1.9 },
+    { id: "ke-2c", name: "B3 · Giữa phải (5T)", zone: "KHU B · KỆ 5 TẦNG", x1: 239, x2: 284, y1: 751, y2: 960, levels: 5, color: 0x6288a4, edge: 0x365c79, hex: "#527c9a", labelY: 3.68, labelW: 1.9 },
+    { id: "ke-2d", name: "B4 · Dọc phải (5T)", zone: "KHU B · KỆ 5 TẦNG", x1: 313, x2: 357, y1: 751, y2: 1056, levels: 5, color: 0x6288a4, edge: 0x365c79, hex: "#527c9a", labelY: 3.68, labelW: 1.9 },
+    { id: "ke-2e", name: "B5 · Ngang cuối (5T)", zone: "KHU B · KỆ 5 TẦNG", x1: 63, x2: 357, y1: 1056, y2: 1101, levels: 5, color: 0x4f789a, edge: 0x2d4f6b, hex: "#426c92", labelY: 3.72, labelW: 2.15 },
+    { id: "ke-2f", name: "B6 · Ngang đầu B3–B4 (5T)", zone: "KHU B · KỆ 5 TẦNG", x1: 239, x2: 357, y1: 706, y2: 751, levels: 5, color: 0x4f789a, edge: 0x2d4f6b, hex: "#426c92", labelY: 3.72, labelW: 2.25 }
   ];
 
   const CAMERA_PRESETS = {
-    iso: { pos: [9.3, 11.4, 13.5], target: [0, 0.55, 0] },
-    top: { pos: [0.01, 17.5, 0.01], target: [0, 0, 0] },
-    front: { pos: [0, 6.0, 17.0], target: [0, 0.9, 0] },
-    side: { pos: [17.0, 6.0, 0], target: [0, 0.9, 0] }
+    iso: { pos: [12.0, 11.4, 17.5], target: [0, 1.15, 0.5] },
+    top: { pos: [0.01, 24.0, 0.01], target: [0, 0, 0] },
+    front: { pos: [0, 6.2, 20.8], target: [0, 1.2, 0] },
+    side: { pos: [21.5, 6.2, 0], target: [0, 1.2, 0] }
   };
 
   const numFmt = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 2 });
@@ -77,6 +80,29 @@
     return zoneId;
   }
 
+  function normalizeItemAllocations(entry) {
+    if (!entry) return [];
+    if (typeof entry === "string") {
+      const s = parseSlot(entry);
+      return s.zoneId ? [{ zoneId: s.zoneId, level: s.level, qty: null }] : [];
+    }
+    if (Array.isArray(entry)) {
+      return entry
+        .map((it) => {
+          if (!it || !validZoneId(it.zoneId)) return null;
+          const maxL = getZoneLevels(it.zoneId);
+          const lvl = maxL > 0 && Number.isInteger(Number(it.level)) && Number(it.level) >= 1 && Number(it.level) <= maxL
+            ? Number(it.level)
+            : 0;
+          const q = it.qty === null || it.qty === "" || it.qty === undefined ? null : Number(it.qty);
+          if (q !== null && (!Number.isFinite(q) || q <= 0)) return null;
+          return { zoneId: it.zoneId, level: lvl, qty: q };
+        })
+        .filter(Boolean);
+    }
+    return [];
+  }
+
   let activeInspectorZone = "";
   let activeInspectorLevel = 0;
 
@@ -86,10 +112,15 @@
   let clock = null;
 
   let container, canvasWrap, tooltipEl, inspectorEl, inspectorBodyEl, inspectorTitleEl, inspectorZoneEl, telemetryEl;
+  let searchInputEl, searchClearEl, searchResultsEl;
   let scene, camera, renderer;
   let cargoGroup = null;
+  let highlightGroup = null;
   let interactiveMeshes = [];
   let crateMeshes = [];
+  let searchIndex = [];
+  let highlightedCrate = null;
+  let highlightedCode = "";
   let zoneDataMap = new Map();
   let latestPayload = { stock: [], movements: [] };
 
@@ -250,6 +281,30 @@
 
   let cardboardTexCache = null;
 
+  function makeOuterCheckerTexture() {
+    const c = document.createElement("canvas");
+    c.width = 256;
+    c.height = 256;
+    const ctx = c.getContext("2d");
+    const cell = 128;
+    ctx.fillStyle = "#26353f";
+    ctx.fillRect(0, 0, 256, 256);
+    ctx.fillStyle = "#2c3d48";
+    ctx.fillRect(0, 0, cell, cell);
+    ctx.fillRect(cell, cell, cell, cell);
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.14)";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(0, 0, cell, cell);
+    ctx.strokeRect(cell, cell, cell, cell);
+    ctx.strokeRect(cell, 0, cell, cell);
+    ctx.strokeRect(0, cell, cell, cell);
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(28, 28);
+    tex.encoding = THREE.sRGBEncoding;
+    return tex;
+  }
+
   function buildExactFloorplan() {
     const stdMat = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.7, metalness: 0.14, ...extra });
     const floorTex = makeConcreteFloorTexture();
@@ -261,49 +316,85 @@
     const stairConcreteMat = stdMat(0x6f8594, { roughness: 0.78, metalness: 0.1 });
     const stairTreadMat = stdMat(0x475a67, { roughness: 0.65, metalness: 0.2 });
 
-    // Sàn kho bê tông epoxy 6 x 10.2
-    addBox(6.28, 0.14, 10.48, 0, -0.08, 0, floorMat, false);
+    // Nền caro mở rộng bao quanh nhà kho cho đỡ trống
+    const outerGround = new THREE.Mesh(
+      new THREE.PlaneGeometry(90, 90),
+      new THREE.MeshStandardMaterial({ map: makeOuterCheckerTexture(), roughness: 0.92, metalness: 0.04 })
+    );
+    outerGround.rotation.x = -Math.PI / 2;
+    outerGround.position.y = -0.155;
+    outerGround.receiveShadow = true;
+    scene.add(outerGround);
 
-    // Vạch sơn vàng lối đi an toàn dọc các hành lang
-    [129, 210.5, 291.5].forEach((x) => {
-      addBox(0.035, 0.005, 4.4, px(x), 0.003, pz(356), yellowLineMat, false);
+    // Sàn kho bê tông epoxy 11.2 x 21.8m
+    const roomDepth = ((1101 - 24) * 10.2) / 503;
+    addBox(ROOM_W + 0.28, 0.14, roomDepth + 0.28, 0, -0.08, 0, floorMat, false);
+
+    // Vạch sơn vàng lối đi an toàn dọc các hành lang (tỷ lệ 2 : 1 : 1)
+    addBox(0.035, 0.005, 10.8, px(136.5), 0.003, pz(773), yellowLineMat, false);
+    [224.5, 298.5].forEach((x) => {
+      addBox(0.035, 0.005, 4.4, px(x), 0.003, pz(865), yellowLineMat, false);
     });
-    // Vạch sơn vàng ngang hành lang chính phía trên
-    addBox(5.2, 0.005, 0.035, 0, 0.003, pz(165), yellowLineMat, false);
+    // Vạch sơn vàng ngang hành lang chính (sát mép nền trắng y=439)
+    addBox(ROOM_W - 0.8, 0.005, 0.035, 0, 0.003, pz(439), yellowLineMat, false);
 
     // Tường bao thực tế (cửa mở nằm trên tường bên trái x=60, cạnh đầu Kệ 1)
     const addWall = (w, d, x, z) => {
-      addBox(w, 0.52, d, x, 0.26, z, wallMat);
-      addBox(w + 0.01, 0.12, d + 0.01, x, 0.06, z, baseWallMat, false);
+      addBox(w, 0.95, d, x, 0.475, z, wallMat);
+      addBox(w + 0.015, 0.16, d + 0.015, x, 0.08, z, baseWallMat, false);
     };
-    const leftWallLen = ((527 - 90) * 10.2) / 503;
-    addWall(0.09, leftWallLen, px(60), pz((90 + 527) / 2)); // Tường trái (chừa cửa từ y=24..90)
-    addWall(0.09, 10.26, px(357), 0);                       // Tường phải
-    addWall(6.06, 0.09, 0, pz(527));                        // Tường dưới
-    addWall(6.06, 0.09, 0, pz(24));                         // Tường trên (kín toàn bộ)
+    const leftWallLen = ((1101 - 90) * 10.2) / 503;
+    addWall(0.11, leftWallLen, px(60), pz((90 + 1101) / 2)); // Tường trái (chừa cửa từ y=24..90)
+    addWall(0.11, roomDepth + 0.08, px(357), 0);             // Tường phải
+    addWall(ROOM_W + 0.08, 0.11, 0, pz(1101));               // Tường dưới
+    addWall(ROOM_W + 0.08, 0.11, 0, pz(24));                 // Tường trên (kín toàn bộ)
 
     // Vạch cảnh báo vàng-đen tại cửa ra vào bên tường trái & cánh cửa thép mở vào trong
     const hazardMat = new THREE.MeshStandardMaterial({ map: makeHazardTexture(), roughness: 0.6 });
     const doorW = ((90 - 26) * 10.2) / 503;
-    addBox(0.14, 0.012, doorW, px(60), 0.006, pz((26 + 90) / 2), hazardMat, false);
+    addBox(0.16, 0.014, doorW, px(60), 0.007, pz((26 + 90) / 2), hazardMat, false);
     const doorPivot = new THREE.Group();
     doorPivot.position.set(px(60), 0, pz(26));
     doorPivot.rotation.y = 0.55; // Mở vào trong kho
-    addBox(0.05, 1.95, doorW - 0.06, 0, 0.975, (doorW - 0.06) / 2, stdMat(0x4a6070, { roughness: 0.45, metalness: 0.45 }), true, doorPivot);
-    addBox(0.09, 0.14, 0.04, 0.03, 0.95, doorW - 0.24, stdMat(0xd9e2e8, { roughness: 0.25, metalness: 0.85 }), false, doorPivot);
+    addBox(0.06, 2.25, doorW - 0.06, 0, 1.125, (doorW - 0.06) / 2, stdMat(0x4a6070, { roughness: 0.45, metalness: 0.45 }), true, doorPivot);
+    addBox(0.1, 0.16, 0.045, 0.035, 1.05, doorW - 0.24, stdMat(0xd9e2e8, { roughness: 0.25, metalness: 0.85 }), false, doorPivot);
     scene.add(doorPivot);
 
-    // 6 kệ thép công nghiệp có chân đế, thanh giằng chéo & mặt ván thực tế
+    // 8 kệ thép công nghiệp + 1 sàn thấp 5cm chất hàng
     SHELF_SPECS.forEach((spec) => {
       const cx = px((spec.x1 + spec.x2) / 2);
       const cz = pz((spec.y1 + spec.y2) / 2);
-      const w = ((spec.x2 - spec.x1) * 6) / 297;
+      const w = ((spec.x2 - spec.x1) * ROOM_W) / 297;
       const d = ((spec.y2 - spec.y1) * 10.2) / 503;
-      const height = spec.levels === 2 ? 1.45 : 2.65;
-      const bottom = 0.18;
+
+      // Trường hợp sàn chất hàng thấp 5cm (kế nền trắng)
+      if (spec.isPlatform) {
+        const platMat = stdMat(0x7c8e99, { roughness: 0.72, metalness: 0.12 });
+        const trimMat = stdMat(0xd99b26, { roughness: 0.55, metalness: 0.25 });
+        addBox(w, 0.06, d, cx, 0.03, cz, platMat);
+        // Viền bo mép sàn 5cm
+        addBox(w + 0.03, 0.064, 0.04, cx, 0.032, cz - d / 2, trimMat, false);
+        addBox(w + 0.03, 0.064, 0.04, cx, 0.032, cz + d / 2, trimMat, false);
+        addBox(0.04, 0.064, d, cx - w / 2, 0.032, cz, trimMat, false);
+        addBox(0.04, 0.064, d, cx + w / 2, 0.032, cz, trimMat, false);
+        addLabel(spec.name, cx, spec.labelY, cz, spec.labelW, spec.hex);
+
+        const hitMesh = new THREE.Mesh(
+          new THREE.BoxGeometry(w + 0.1, 1.1, d + 0.1),
+          new THREE.MeshBasicMaterial({ visible: false })
+        );
+        hitMesh.position.set(cx, 0.55, cz);
+        hitMesh.userData = { zoneId: spec.id };
+        scene.add(hitMesh);
+        interactiveMeshes.push(hitMesh);
+        return;
+      }
+
+      const height = spec.levels === 2 ? 1.75 : 3.25;
+      const bottom = 0.22;
       const top = height;
-      const board = 0.055;
-      const post = 0.06;
+      const board = 0.065;
+      const post = 0.075;
 
       const deckMat = stdMat(spec.isOrange ? 0xe26038 : (spec.levels === 2 ? 0x9e7852 : 0x5d7282), { roughness: spec.isOrange ? 0.52 : 0.78, metalness: spec.isOrange ? 0.25 : 0.1 });
       const beamMat = stdMat(spec.isOrange ? 0xf2794d : (spec.levels === 2 ? 0xc96f3a : 0xd97336), { roughness: 0.4, metalness: 0.45 });
@@ -323,10 +414,9 @@
         }
       }
 
-      // 4 trụ thép + chân đế bắt sàn + trụ giữa nếu kệ dài
+      // 4 trụ thép + chân đế bắt sàn + trụ chia nhịp đều cho kệ dài
       const longSpan = Math.max(w, d);
-      const midCount = longSpan > 2.4 ? 1 : 0;
-      const spanPositions = midCount ? [-0.5, 0, 0.5] : [-0.5, 0.5];
+      const spanPositions = longSpan > 7 ? [-0.5, -0.25, 0, 0.25, 0.5] : longSpan > 2.4 ? [-0.5, 0, 0.5] : [-0.5, 0.5];
       spanPositions.forEach((f) => {
         [-1, 1].forEach((side) => {
           const pxPos = isHoriz ? cx + f * (w - post) : cx + side * (w / 2 - post / 2);
@@ -363,18 +453,18 @@
       interactiveMeshes.push(hitMesh);
     });
 
-    // Nền màu trắng góc trên bên phải có gờ nhỏ nhô lên
+    // Nền màu trắng góc trên bên phải (đã rút ngắn 3 ô về y=439) có gờ nhỏ nhô lên
     const padX = px((279 + 357) / 2);
-    const padZ = pz((24 + 242) / 2);
-    const padW = ((357 - 279) * 6) / 297;
-    const padD = ((242 - 24) * 10.2) / 503;
+    const padZ = pz((24 + 439) / 2);
+    const padW = ((357 - 279) * ROOM_W) / 297;
+    const padD = ((439 - 24) * 10.2) / 503;
     const whitePadMat = stdMat(0xe6ecf0, { roughness: 0.65, metalness: 0.05 });
     const whiteCurbMat = stdMat(0xd4dde3, { roughness: 0.55, metalness: 0.08 });
     // Mặt nền trắng hơi nâng nhẹ
     addBox(padW, 0.04, padD, padX, 0.02, padZ, whitePadMat);
-    // Gờ nhỏ nhô lên dọc 2 mép hở (mép trái & mép dưới hướng ra giữa kho)
+    // Gờ nhỏ nhô lên dọc 2 mép hở (mép trái & mép dưới sát vạch vàng)
     addBox(0.08, 0.13, padD, px(279) + 0.04, 0.065, padZ, whiteCurbMat);
-    addBox(padW, 0.13, 0.08, padX, 0.065, pz(242) - 0.04, whiteCurbMat);
+    addBox(padW, 0.13, 0.08, padX, 0.065, pz(439) - 0.04, whiteCurbMat);
   }
 
   function rebuildCargoOnShelves() {
@@ -383,6 +473,7 @@
       cargoGroup.remove(cargoGroup.children.pop());
     }
     crateMeshes = [];
+    searchIndex = [];
     zoneDataMap.clear();
 
     const rows = latestPayload.stock || [];
@@ -410,22 +501,87 @@
         autoGroupZone.set(g, allZones[idx % allZones.length].id);
       });
 
+    // Gom tổng tồn thực tế theo mã vật tư để phân bổ chính xác theo số lượng
+    const rowsByCode = new Map();
+    const uncodedRows = [];
     rows.forEach((r) => {
-      const g = r.group || "Chưa phân nhóm";
-      const itemSlot = parseSlot(r.code && assignments.items[r.code]);
-      const groupSlot = parseSlot(assignments.groups[g]);
-      let targetId = itemSlot.zoneId || groupSlot.zoneId || autoGroupZone.get(g) || allZones[0].id;
-      let targetLevel = itemSlot.zoneId ? itemSlot.level : (groupSlot.zoneId ? groupSlot.level : 0);
+      if (!r.code) {
+        uncodedRows.push(r);
+        return;
+      }
+      if (!rowsByCode.has(r.code)) rowsByCode.set(r.code, []);
+      rowsByCode.get(r.code).push(r);
+    });
 
+    function pushRowToBucket(targetId, targetLevel, rowObj) {
       const target = bucketById.get(targetId) || buckets[0];
+      const g = rowObj.group || "Chưa phân nhóm";
       target.groups.add(g);
-      target.rows.push({ ...r, _assignedLevel: targetLevel });
+      target.rows.push({ ...rowObj, _assignedLevel: targetLevel });
       if (!target.byLevel.has(targetLevel)) target.byLevel.set(targetLevel, []);
-      target.byLevel.get(targetLevel).push(r);
+      target.byLevel.get(targetLevel).push(rowObj);
+      if (rowObj.blocked && rowObj.blocked > 0) target.blockedCount++;
+      const u = rowObj.unit || "—";
+      target.units.set(u, (target.units.get(u) || 0) + (rowObj.total || 0));
+    }
 
-      if (r.blocked && r.blocked > 0) target.blockedCount++;
-      const u = r.unit || "—";
-      target.units.set(u, (target.units.get(u) || 0) + (r.total || 0));
+    // Phân bổ các dòng có mã vật tư (hỗ trợ chia 1 mã ra nhiều kệ/tầng theo SL thực tế)
+    rowsByCode.forEach((codeRows, code) => {
+      const sample = codeRows[0];
+      const g = sample.group || "Chưa phân nhóm";
+      const groupSlot = parseSlot(assignments.groups[g]);
+      const defaultZoneId = groupSlot.zoneId || autoGroupZone.get(g) || allZones[0].id;
+      const defaultLevel = groupSlot.zoneId ? groupSlot.level : 0;
+
+      const allocs = normalizeItemAllocations(assignments.items[code]);
+      if (!allocs.length) {
+        codeRows.forEach((r) => pushRowToBucket(defaultZoneId, defaultLevel, r));
+        return;
+      }
+
+      // Nếu chỉ có 1 vị trí không chỉ định số lượng (kiểu cũ) -> đặt toàn bộ mã vào đó
+      if (allocs.length === 1 && allocs[0].qty === null) {
+        codeRows.forEach((r) => pushRowToBucket(allocs[0].zoneId, allocs[0].level, r));
+        return;
+      }
+
+      // Chia theo số lượng thực tế
+      const actualTotal = codeRows.reduce((s, r) => s + Math.max(0, r.total || 0), 0);
+      const totalBlocked = codeRows.reduce((s, r) => s + Math.max(0, r.blocked || 0), 0);
+      const batches = [...new Set(codeRows.map((r) => r.batch).filter(Boolean))].join(", ");
+      let remaining = actualTotal;
+
+      allocs.forEach((al) => {
+        if (remaining <= 0) return;
+        const want = al.qty === null ? remaining : al.qty;
+        const take = Number(Math.min(want, remaining).toFixed(4));
+        if (take <= 0) return;
+        remaining = Number((remaining - take).toFixed(4));
+        pushRowToBucket(al.zoneId, al.level, {
+          ...sample,
+          batch: batches || sample.batch,
+          total: take,
+          blocked: totalBlocked > 0 && actualTotal > 0 ? Number(((totalBlocked * take) / actualTotal).toFixed(4)) : 0
+        });
+      });
+
+      // Phần tồn thực tế còn dư chưa gán -> đặt về vị trí mặc định của nhóm
+      if (remaining > 0.0001) {
+        pushRowToBucket(defaultZoneId, defaultLevel, {
+          ...sample,
+          batch: batches || sample.batch,
+          total: remaining,
+          blocked: totalBlocked > 0 && actualTotal > 0 ? Number(((totalBlocked * remaining) / actualTotal).toFixed(4)) : 0
+        });
+      }
+    });
+
+    uncodedRows.forEach((r) => {
+      const g = r.group || "Chưa phân nhóm";
+      const groupSlot = parseSlot(assignments.groups[g]);
+      const targetId = groupSlot.zoneId || autoGroupZone.get(g) || allZones[0].id;
+      const targetLevel = groupSlot.zoneId ? groupSlot.level : 0;
+      pushRowToBucket(targetId, targetLevel, r);
     });
 
     buckets.forEach((b) => { b.groups = [...b.groups]; });
@@ -442,30 +598,95 @@
       const spec = b.spec;
       const cx = px((spec.x1 + spec.x2) / 2);
       const cz = pz((spec.y1 + spec.y2) / 2);
-      const w = ((spec.x2 - spec.x1) * 6) / 297;
+      const w = ((spec.x2 - spec.x1) * ROOM_W) / 297;
       const d = ((spec.y2 - spec.y1) * 10.2) / 503;
+      // Sàn chất hàng 5cm: xếp kiện hàng thành lưới 2 cột ngay trên mặt sàn
+      if (spec.isPlatform) {
+        if (!cardboardTexCache) {
+          cardboardTexCache = {
+            kraft: makeCardboardTexture("#b88a58"),
+            darkKraft: makeCardboardTexture("#9e7347"),
+            blueBin: makeCardboardTexture("#3b6e9c"),
+            alert: makeCardboardTexture("#c96538")
+          };
+        }
+        const palletMat = new THREE.MeshStandardMaterial({ color: 0x8a6942, roughness: 0.88 });
+        const cols = 2;
+        const rowsGrid = 4;
+        const totalSlots = cols * rowsGrid;
+        const boxCount = Math.min(totalSlots, Math.max(2, Math.round(density * totalSlots)));
+        const crateBuckets = Array.from({ length: boxCount }, () => []);
+        b.rows.forEach((r, idx) => crateBuckets[idx % boxCount].push(r));
+        const hasBlk = b.blockedCount > 0;
+        const cellW = (w - 0.36) / cols;
+        const cellD = (d - 0.36) / rowsGrid;
+
+        for (let i = 0; i < boxCount; i++) {
+          const cIdx = i % cols;
+          const rIdx = Math.floor(i / cols);
+          const bx = cx - (w - 0.36) / 2 + (cIdx + 0.5) * cellW;
+          const bz = cz - (d - 0.36) / 2 + (rIdx + 0.5) * cellD;
+          const bw = cellW * 0.78;
+          const bd = cellD * 0.78;
+          const boxH = 0.52 + ((i * 11) % 4) * 0.09;
+
+          addBox(bw + 0.06, 0.05, bd + 0.06, bx, 0.085, bz, palletMat, false, cargoGroup);
+          const tex = hasBlk
+            ? cardboardTexCache.alert
+            : (i % 3 === 0 ? cardboardTexCache.blueBin : (i % 2 === 0 ? cardboardTexCache.kraft : cardboardTexCache.darkKraft));
+          const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.72, metalness: 0.05 });
+          const crate = addBox(bw, boxH, bd, bx, 0.11 + boxH / 2, bz, mat, true, cargoGroup);
+          crate.rotation.y = ((i % 3) - 1) * 0.03;
+          crate.userData = {
+            baseColor: 0xb88a58,
+            density,
+            hasBlocked: hasBlk,
+            origMap: tex,
+            zoneId: spec.id,
+            zoneName: spec.name,
+            level: 1,
+            size: [bw, boxH, bd],
+            items: crateBuckets[i]
+          };
+          crateMeshes.push(crate);
+
+          crateBuckets[i].forEach((r) => {
+            searchIndex.push({
+              code: r.code || "",
+              name: r.name || "",
+              batch: r.batch || "",
+              total: r.total,
+              unit: r.unit || "",
+              zoneId: spec.id,
+              zoneName: spec.name,
+              level: 1,
+              crate
+            });
+          });
+        }
+        return;
+      }
+
       const isHorizontal = w >= d;
-      const height = spec.levels === 2 ? 1.45 : 2.65;
-      const bottom = 0.18;
+      const height = spec.levels === 2 ? 1.75 : 3.25;
+      const bottom = 0.22;
       const levelGap = (height - bottom) / (spec.levels - 1);
       const slotsPerLevel = isHorizontal ? Math.max(3, Math.floor(w / 0.72)) : Math.max(3, Math.floor(d / 0.72));
 
-      // Chia dòng chưa chỉ định tầng (level 0) đều vào các tầng
+      // Chia dòng vào đúng từng tầng thực tế (giữ danh sách vật tư của từng tầng để gán vào từng thùng hàng)
       const unassigned = b.byLevel.get(0) || [];
-      const levelCounts = new Array(spec.levels).fill(0);
-      const levelBlocked = new Array(spec.levels).fill(false);
+      const levelRows = Array.from({ length: spec.levels }, () => []);
 
       for (let lvl = 1; lvl <= spec.levels; lvl++) {
         const list = b.byLevel.get(lvl) || [];
-        levelCounts[lvl - 1] += list.length;
-        if (list.some((x) => x.blocked > 0)) levelBlocked[lvl - 1] = true;
+        list.forEach((r) => levelRows[lvl - 1].push(r));
       }
       unassigned.forEach((r, idx) => {
-        const lvlIdx = idx % spec.levels;
-        levelCounts[lvlIdx]++;
-        if (r.blocked > 0) levelBlocked[lvlIdx] = true;
+        levelRows[idx % spec.levels].push(r);
       });
 
+      const levelCounts = levelRows.map((arr) => arr.length);
+      const levelBlocked = levelRows.map((arr) => arr.some((x) => x.blocked > 0));
       const maxLvlCount = Math.max(...levelCounts, 1);
 
       if (!cardboardTexCache) {
@@ -479,12 +700,19 @@
       const palletMat = new THREE.MeshStandardMaterial({ color: 0x8a6942, roughness: 0.88 });
 
       for (let lvlIdx = 0; lvlIdx < spec.levels; lvlIdx++) {
-        const cnt = levelCounts[lvlIdx];
+        const rowsInLvl = levelRows[lvlIdx];
+        const cnt = rowsInLvl.length;
         if (!cnt) continue;
         const lvlDensity = Math.min(1, Math.max(0.25, cnt / maxLvlCount));
         const boxCount = Math.max(1, Math.round(lvlDensity * slotsPerLevel));
         const shelfY = bottom + levelGap * lvlIdx;
         const baseColor = levelBlocked[lvlIdx] ? 0xe88b45 : (spec.levels === 2 ? 0xd9a875 : 0x7ba7c7);
+
+        // Phân bổ các dòng vật tư vào từng thùng hàng trên tầng này
+        const crateBuckets = Array.from({ length: boxCount }, () => []);
+        rowsInLvl.forEach((r, rIdx) => {
+          crateBuckets[rIdx % boxCount].push(r);
+        });
 
         for (let sIdx = 0; sIdx < boxCount; sIdx++) {
           const boxH = Math.min(levelGap * 0.56, 0.28 + ((lvlIdx * 7 + sIdx * 13) % 5) * 0.028);
@@ -507,10 +735,37 @@
             ? cardboardTexCache.alert
             : ((lvlIdx + sIdx) % 4 === 0 ? cardboardTexCache.blueBin : ((lvlIdx + sIdx) % 2 === 0 ? cardboardTexCache.kraft : cardboardTexCache.darkKraft));
           const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.72, metalness: 0.05 });
-          const crate = addBox(Math.max(0.18, bw), boxH, Math.max(0.18, bd), bx, shelfY + 0.06 + boxH / 2, bz, mat, true, cargoGroup);
+          const crateW = Math.max(0.18, bw);
+          const crateD = Math.max(0.18, bd);
+          const crate = addBox(crateW, boxH, crateD, bx, shelfY + 0.06 + boxH / 2, bz, mat, true, cargoGroup);
           crate.rotation.y = (((lvlIdx * 3 + sIdx) % 5) - 2) * 0.025;
-          crate.userData = { baseColor, density: lvlDensity, hasBlocked: levelBlocked[lvlIdx], origMap: tex };
+          crate.userData = {
+            baseColor,
+            density: lvlDensity,
+            hasBlocked: levelBlocked[lvlIdx],
+            origMap: tex,
+            zoneId: spec.id,
+            zoneName: spec.name,
+            level: lvlIdx + 1,
+            size: [crateW, boxH, crateD],
+            items: crateBuckets[sIdx]
+          };
           crateMeshes.push(crate);
+
+          // Lưu vào chỉ mục tìm kiếm nhanh theo từng mã/lô
+          crateBuckets[sIdx].forEach((r) => {
+            searchIndex.push({
+              code: r.code || "",
+              name: r.name || "",
+              batch: r.batch || "",
+              total: r.total,
+              unit: r.unit || "",
+              zoneId: spec.id,
+              zoneName: spec.name,
+              level: lvlIdx + 1,
+              crate
+            });
+          });
         }
       }
     });
@@ -525,6 +780,25 @@
   function applyXrayStyle() {
     crateMeshes.forEach((mesh) => {
       const { density, hasBlocked, origMap } = mesh.userData;
+      if (highlightedCrate) {
+        if (mesh === highlightedCrate) {
+          mesh.material.map = origMap || null;
+          mesh.material.color.setHex(0xfff3b0);
+          mesh.material.emissive.setHex(0xf59e0b);
+          mesh.material.emissiveIntensity = 0.65;
+          mesh.material.transparent = false;
+          mesh.material.opacity = 1;
+        } else {
+          mesh.material.map = origMap || null;
+          mesh.material.color.setHex(0x94a3b8);
+          mesh.material.emissive.setHex(0x000000);
+          mesh.material.emissiveIntensity = 0;
+          mesh.material.transparent = true;
+          mesh.material.opacity = 0.24;
+        }
+        mesh.material.needsUpdate = true;
+        return;
+      }
       if (xrayMode) {
         const heatColor = hasBlocked ? 0xe25038 : density > 0.65 ? 0xf59e0b : density > 0.35 ? 0x10b981 : 0x3b82f6;
         mesh.material.map = null;
@@ -545,19 +819,119 @@
     });
   }
 
+  function clearHighlight() {
+    highlightedCrate = null;
+    highlightedCode = "";
+    if (highlightGroup) {
+      while (highlightGroup.children.length) highlightGroup.remove(highlightGroup.children.pop());
+    }
+    applyXrayStyle();
+  }
+
+  function focusCrateEntry(entry) {
+    if (!entry || !entry.crate) return;
+    highlightedCrate = entry.crate;
+    highlightedCode = entry.code;
+    autoTour = false;
+    const tourBtn = document.getElementById("btn3dAutoTour");
+    if (tourBtn) tourBtn.classList.remove("is-active");
+
+    // Dựng khung viền phát sáng + mũi tên định vị nhấp nháy ngay trên thùng hàng
+    if (highlightGroup) {
+      while (highlightGroup.children.length) highlightGroup.remove(highlightGroup.children.pop());
+      const [cw, ch, cd] = entry.crate.userData.size || [0.5, 0.35, 0.5];
+      const cage = new THREE.LineSegments(
+        new THREE.EdgesGeometry(new THREE.BoxGeometry(cw + 0.08, ch + 0.08, cd + 0.08)),
+        new THREE.LineBasicMaterial({ color: 0xfacc15 })
+      );
+      cage.position.copy(entry.crate.position);
+      cage.rotation.copy(entry.crate.rotation);
+      highlightGroup.add(cage);
+
+      // Kim chỉ vị trí nổi phía trên thùng hàng
+      const pinGeo = new THREE.OctahedronGeometry(0.16, 0);
+      const pinMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+      const pin = new THREE.Mesh(pinGeo, pinMat);
+      pin.position.set(entry.crate.position.x, entry.crate.position.y + ch / 2 + 0.42, entry.crate.position.z);
+      pin.userData = { baseY: pin.position.y };
+      highlightGroup.add(pin);
+    }
+
+    applyXrayStyle();
+
+    // Bay camera focus mượt vào đúng thùng hàng
+    camState.desiredTarget.copy(entry.crate.position);
+    camState.desiredSpherical.radius = 5.4;
+    camState.desiredSpherical.phi = 1.05;
+
+    openInspector(entry.zoneId, entry.level, entry.code);
+  }
+
+  function normalizeText(str) {
+    return String(str || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/đ/g, "d")
+      .replace(/Đ/g, "d")
+      .toLowerCase();
+  }
+
+  function renderSearchDropdown(query) {
+    if (!searchResultsEl) return;
+    const rawQ = String(query || "").trim();
+    const q = normalizeText(rawQ);
+    if (searchClearEl) searchClearEl.hidden = !rawQ;
+    if (!q) {
+      searchResultsEl.hidden = true;
+      clearHighlight();
+      return;
+    }
+
+    // Gom theo mã + kệ + tầng (hỗ trợ gõ có dấu hoặc không dấu đều ra)
+    const seen = new Set();
+    const matches = [];
+    for (const item of searchIndex) {
+      const hit = normalizeText(item.code).includes(q) ||
+        normalizeText(item.name).includes(q) ||
+        normalizeText(item.batch).includes(q);
+      if (!hit) continue;
+      const key = `${item.code}|||${item.zoneId}|||${item.level}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      matches.push(item);
+      if (matches.length >= 18) break;
+    }
+
+    if (!matches.length) {
+      searchResultsEl.innerHTML = '<div class="hud3d-search-empty">Không tìm thấy vật tư phù hợp trên 3D.</div>';
+    } else {
+      searchResultsEl.innerHTML = matches.map((m, idx) => `
+        <button type="button" class="hud3d-search-item" data-search-idx="${idx}">
+          <div>
+            <strong>${escapeHtml(m.code || "—")}${m.total !== null ? ` · ${numFmt.format(m.total)} ${escapeHtml(m.unit)}` : ""}</strong>
+            <small>${escapeHtml(m.name || "Chưa có tên")}${m.batch ? " · Lô " + escapeHtml(m.batch) : ""}</small>
+          </div>
+          <span class="hud3d-search-loc">${escapeHtml(m.zoneName.split("·")[0].trim())}${m.zoneName.startsWith("S1") ? "" : " · T" + m.level}</span>
+        </button>
+      `).join("");
+      searchResultsEl._matches = matches;
+    }
+    searchResultsEl.hidden = false;
+  }
+
   function updateTelemetry(totalRows) {
     if (!telemetryEl) return;
     const blockedCount = (latestPayload.stock || []).filter((r) => r.blocked > 0).length;
     const moves = (latestPayload.movements || []).length;
     telemetryEl.innerHTML = `
-      <span><b>7</b> dãy kệ Kho VTP</span>
+      <span><b>8</b> kệ + 1 sàn chất hàng</span>
       <span><b>${numFmt.format(totalRows)}</b> dòng tồn ZMM07</span>
       <span><b>${numFmt.format(blockedCount)}</b> dòng Block</span>
       <span><b>${numFmt.format(moves)}</b> giao dịch MB51</span>
     `;
   }
 
-  function openInspector(zoneId, levelFilter = 0) {
+  function openInspector(zoneId, levelFilter = 0, focusCode = "") {
     const info = zoneDataMap.get(zoneId);
     if (!info || !inspectorEl) return;
 
@@ -572,10 +946,10 @@
       : info.spec.name;
 
     const scopedRows = activeInspectorLevel
-      ? info.rows.filter((r) => r._assignedLevel === activeInspectorLevel)
+      ? info.rows.filter((r) => r._assignedLevel === activeInspectorLevel || (r._assignedLevel === 0 && focusCode && r.code === focusCode))
       : info.rows;
 
-    const levelTabsHtml = maxLevels > 0 ? `
+    const levelTabsHtml = maxLevels > 1 ? `
       <div class="hud-level-tabs">
         <button type="button" class="hud-level-tab ${activeInspectorLevel === 0 ? "is-active" : ""}" data-3d-level="0">Tất cả (${info.rows.length})</button>
         ${Array.from({ length: maxLevels }, (_, idx) => {
@@ -597,11 +971,16 @@
       .map(([u, q]) => `<span class="hud-chip"><strong>${numFmt.format(q)}</strong> ${escapeHtml(u)}</span>`)
       .join("");
 
+    const activeCode = focusCode || highlightedCode;
     const topItems = [...scopedRows]
-      .sort((a, b) => (b.total || 0) - (a.total || 0))
+      .sort((a, b) => {
+        const aHit = activeCode && a.code === activeCode ? 1 : 0;
+        const bHit = activeCode && b.code === activeCode ? 1 : 0;
+        return bHit - aHit || (b.total || 0) - (a.total || 0);
+      })
       .slice(0, 14)
       .map((r) => `
-        <div class="hud-item-row">
+        <div class="hud-item-row ${activeCode && r.code === activeCode ? "is-found" : ""}">
           <div>
             <strong>${escapeHtml(r.code || "—")}${r._assignedLevel ? ` · Tầng ${r._assignedLevel}` : ""}</strong>
             <small>${escapeHtml(r.name || "Chưa có tên")} · Lô ${escapeHtml(r.batch || "—")}</small>
@@ -700,7 +1079,7 @@
 
     dom.addEventListener("wheel", (e) => {
       e.preventDefault();
-      camState.desiredSpherical.radius = Math.max(7.5, Math.min(32, camState.desiredSpherical.radius + e.deltaY * 0.015));
+      camState.desiredSpherical.radius = Math.max(4.5, Math.min(42, camState.desiredSpherical.radius + e.deltaY * 0.015));
     }, { passive: false });
 
     dom.addEventListener("contextmenu", (e) => e.preventDefault());
@@ -737,6 +1116,47 @@
     const closeBtn = document.getElementById("btn3dCloseInspector");
     if (closeBtn) closeBtn.addEventListener("click", () => { inspectorEl.hidden = true; });
 
+    // Tìm kiếm & focus thùng hàng trên 3D
+    if (searchInputEl) {
+      searchInputEl.addEventListener("input", (e) => renderSearchDropdown(e.target.value));
+      searchInputEl.addEventListener("focus", (e) => {
+        if (e.target.value.trim()) renderSearchDropdown(e.target.value);
+      });
+      searchInputEl.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && searchResultsEl && searchResultsEl._matches && searchResultsEl._matches.length) {
+          e.preventDefault();
+          focusCrateEntry(searchResultsEl._matches[0]);
+          searchResultsEl.hidden = true;
+        }
+      });
+    }
+    if (searchClearEl) {
+      searchClearEl.addEventListener("click", () => {
+        if (searchInputEl) searchInputEl.value = "";
+        searchClearEl.hidden = true;
+        if (searchResultsEl) searchResultsEl.hidden = true;
+        clearHighlight();
+      });
+    }
+    if (searchResultsEl) {
+      searchResultsEl.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-search-idx]");
+        if (!btn || !searchResultsEl._matches) return;
+        const entry = searchResultsEl._matches[Number(btn.dataset.searchIdx)];
+        if (entry) {
+          if (searchInputEl) searchInputEl.value = `${entry.code} · ${entry.name}`;
+          if (searchClearEl) searchClearEl.hidden = false;
+          searchResultsEl.hidden = true;
+          focusCrateEntry(entry);
+        }
+      });
+    }
+    document.addEventListener("click", (e) => {
+      if (searchResultsEl && !e.target.closest(".hud3d-search-wrap")) {
+        searchResultsEl.hidden = true;
+      }
+    });
+
     if (inspectorBodyEl) {
       inspectorBodyEl.addEventListener("click", (e) => {
         const lvlBtn = e.target.closest("[data-3d-level]");
@@ -772,6 +1192,19 @@
       camState.desiredSpherical.theta += dt * 0.22;
     }
 
+    // Hiệu ứng nhấp nháy nổi bật cho thùng hàng đang tìm
+    const t = clock.elapsedTime;
+    if (highlightedCrate) {
+      highlightedCrate.material.emissiveIntensity = 0.5 + Math.sin(t * 5.5) * 0.3;
+    }
+    if (highlightGroup && highlightGroup.children.length > 1) {
+      const pin = highlightGroup.children[1];
+      if (pin && pin.userData && pin.userData.baseY !== undefined) {
+        pin.position.y = pin.userData.baseY + Math.sin(t * 4.5) * 0.1;
+        pin.rotation.y = t * 2.4;
+      }
+    }
+
     camState.target.lerp(camState.desiredTarget, 0.08);
     camState.spherical.radius += (camState.desiredSpherical.radius - camState.spherical.radius) * 0.08;
     camState.spherical.theta += (camState.desiredSpherical.theta - camState.spherical.theta) * 0.08;
@@ -797,14 +1230,18 @@
     inspectorTitleEl = document.getElementById("hud3dInspectorTitle");
     inspectorZoneEl = document.getElementById("hud3dInspectorZone");
     telemetryEl = document.getElementById("hud3dTelemetry");
+    searchInputEl = document.getElementById("hud3dSearchInput");
+    searchClearEl = document.getElementById("hud3dSearchClear");
+    searchResultsEl = document.getElementById("hud3dSearchResults");
     if (!container || !canvasWrap) return;
 
     scene = new THREE.Scene();
     scene.background = new THREE.Color(0x24323b);
+    scene.fog = new THREE.Fog(0x24323b, 34, 72);
 
     const w = canvasWrap.clientWidth || 900;
-    const h = canvasWrap.clientHeight || 560;
-    camera = new THREE.PerspectiveCamera(38, w / h, 0.1, 100);
+    const h = canvasWrap.clientHeight || 600;
+    camera = new THREE.PerspectiveCamera(44, w / h, 0.1, 100);
 
     renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -822,10 +1259,10 @@
     sun.position.set(-5, 11, 7);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
-    sun.shadow.camera.left = -12;
-    sun.shadow.camera.right = 12;
-    sun.shadow.camera.top = 12;
-    sun.shadow.camera.bottom = -12;
+    sun.shadow.camera.left = -22;
+    sun.shadow.camera.right = 22;
+    sun.shadow.camera.top = 22;
+    sun.shadow.camera.bottom = -22;
     scene.add(sun);
     const fill = new THREE.DirectionalLight(0xcbe0ec, 0.35);
     fill.position.set(8, 6, -8);
@@ -838,6 +1275,8 @@
     buildExactFloorplan();
     cargoGroup = new THREE.Group();
     scene.add(cargoGroup);
+    highlightGroup = new THREE.Group();
+    scene.add(highlightGroup);
 
     bindEvents();
     setCameraPreset("iso");
@@ -853,6 +1292,17 @@
     },
     getItemZone(code) {
       return (code && assignments.items[code]) || "";
+    },
+    getItemAllocations(code) {
+      return normalizeItemAllocations(code && assignments.items[code]);
+    },
+    setItemAllocations(code, list) {
+      if (!code) return;
+      const cleaned = normalizeItemAllocations(list);
+      if (cleaned.length) assignments.items[code] = cleaned;
+      else delete assignments.items[code];
+      saveAssignments();
+      if (initialized) rebuildCargoOnShelves();
     },
     getGroupZone(group) {
       return (group && assignments.groups[group]) || "";
@@ -884,8 +1334,8 @@
       const nextGroups = {};
       if (data.items && typeof data.items === "object") {
         Object.entries(data.items).forEach(([k, v]) => {
-          const s = parseSlot(v);
-          if (s.zoneId) nextItems[k] = formatSlot(s.zoneId, s.level);
+          const allocs = normalizeItemAllocations(v);
+          if (allocs.length) nextItems[k] = allocs;
         });
       }
       if (data.groups && typeof data.groups === "object") {

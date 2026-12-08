@@ -1160,6 +1160,69 @@ function renderDailyPage() {
 /* =========================================================
    Slide-over 20-Column ZMM07 Detail Drawer
    ========================================================= */
+function getMaterialActualStock(code) {
+  const matched = state.stock.filter((x) => x.code === code);
+  const total = matched.reduce((s, x) => s + Math.max(0, x.total || 0), 0);
+  const unit = (matched.find((x) => x.unit) || {}).unit || "";
+  return { total: Number(total.toFixed(4)), unit };
+}
+
+function buildAllocRowsHtml(code, actualTotal, unit, showView3d = false) {
+  if (!window.Warehouse3D) return "";
+  const zones = window.Warehouse3D.ZONES;
+  const allocs = window.Warehouse3D.getItemAllocations(code);
+
+  const normalized = allocs.map((al) => ({
+    zoneId: al.zoneId,
+    level: al.level || 0,
+    qty: al.qty === null ? actualTotal : al.qty
+  }));
+  const sumAlloc = Number(normalized.reduce((s, a) => s + (a.qty || 0), 0).toFixed(4));
+  const remain = Number((actualTotal - sumAlloc).toFixed(4));
+  const over = remain < -0.0001;
+
+  const zoneOpts = (selId) =>
+    zones.map((z) => `<option value="${escapeHtml(z.id)}" ${z.id === selId ? "selected" : ""}>${escapeHtml(z.name)}</option>`).join("");
+
+  const levelOpts = (zoneId, selLvl) => {
+    const z = zones.find((x) => x.id === zoneId);
+    const maxL = z ? z.levels : 0;
+    if (maxL <= 1) return '<option value="0">—</option>';
+    return '<option value="0">Cả kệ</option>' +
+      Array.from({ length: maxL }, (_, i) => `<option value="${i + 1}" ${selLvl === i + 1 ? "selected" : ""}>Tầng ${i + 1}</option>`).join("");
+  };
+
+  const rowsHtml = normalized.map((al, idx) => {
+    const maxL = zones.find((x) => x.id === al.zoneId)?.levels || 0;
+    return `
+      <div class="alloc-row" data-alloc-idx="${idx}">
+        <select class="alloc-zone" data-alloc-code="${escapeHtml(code)}" data-alloc-field="zoneId">${zoneOpts(al.zoneId)}</select>
+        <select class="alloc-level" data-alloc-code="${escapeHtml(code)}" data-alloc-field="level" ${maxL > 1 ? "" : "disabled"}>${levelOpts(al.zoneId, al.level)}</select>
+        <input type="number" class="alloc-qty" data-alloc-code="${escapeHtml(code)}" data-alloc-field="qty" min="0" step="any" value="${al.qty}" title="Số lượng đặt tại vị trí này" />
+        <span class="alloc-unit">${escapeHtml(unit)}</span>
+        ${showView3d ? `<button type="button" class="daily-btn" style="height:28px;padding:0 8px;font-size:10.5px" data-view-alloc-zone="${escapeHtml(al.zoneId)}" data-view-alloc-level="${al.level}">3D ↗</button>` : ""}
+        <button type="button" class="alloc-del" data-alloc-del="${escapeHtml(code)}" data-alloc-idx="${idx}" title="Xóa vị trí này">✕</button>
+      </div>
+    `;
+  }).join("");
+
+  const statusText = over
+    ? `Vượt tồn thực tế ${numFmt.format(Math.abs(remain))} ${escapeHtml(unit)}!`
+    : remain > 0.0001
+      ? `Còn lại chưa gán: ${numFmt.format(remain)} / ${numFmt.format(actualTotal)} ${escapeHtml(unit)}`
+      : `Đã phân bổ đủ ${numFmt.format(actualTotal)} ${escapeHtml(unit)}`;
+
+  return `
+    <div class="alloc-list" data-alloc-container="${escapeHtml(code)}">
+      ${rowsHtml}
+      <div class="alloc-actions">
+        <button type="button" class="alloc-add-btn" data-alloc-add="${escapeHtml(code)}" ${actualTotal <= 0 || remain <= 0.0001 ? "disabled" : ""}>+ Thêm vị trí kệ</button>
+        <span class="alloc-remain ${over ? "is-over" : ""}">${statusText}</span>
+      </div>
+    </div>
+  `;
+}
+
 function openMaterialDrawer(rowId) {
   const r = state.stock.find((x) => x._id === Number(rowId));
   if (!r) return;
@@ -1172,33 +1235,15 @@ function openMaterialDrawer(rowId) {
     </div>
   `;
 
-  const currentSlot = window.Warehouse3D ? window.Warehouse3D.parseSlot(window.Warehouse3D.getItemZone(r.code)) : { zoneId: "", level: 0 };
-  const zoneOptions = window.Warehouse3D
-    ? `<option value="">Tự động (theo phân nhóm)</option>` +
-      window.Warehouse3D.ZONES.map((z) => `<option value="${escapeHtml(z.id)}" ${z.id === currentSlot.zoneId ? "selected" : ""}>${escapeHtml(z.name)}</option>`).join("")
-    : "";
-
-  const makeLevelOpts = (zoneId, selectedLevel) => {
-    const z = window.Warehouse3D && window.Warehouse3D.ZONES.find((x) => x.id === zoneId);
-    const maxL = z ? z.levels : 0;
-    if (!maxL) return '<option value="0">—</option>';
-    return '<option value="0">Tất cả tầng</option>' +
-      Array.from({ length: maxL }, (_, i) => `<option value="${i + 1}" ${selectedLevel === i + 1 ? "selected" : ""}>Tầng ${i + 1}</option>`).join("");
-  };
-  const currentMaxL = window.Warehouse3D ? (window.Warehouse3D.ZONES.find((x) => x.id === currentSlot.zoneId)?.levels || 0) : 0;
+  const actual = r.code ? getMaterialActualStock(r.code) : { total: 0, unit: "" };
 
   byId("drawerBody").innerHTML = `
     ${r.code && window.Warehouse3D ? `
-      <div class="drawer-shelf-box">
-        <div class="drawer-shelf-row">
-          <label>Vị trí kệ 3D (${escapeHtml(r.code)})
-            <select id="drawerShelfSelect" data-code="${escapeHtml(r.code)}">${zoneOptions}</select>
-          </label>
-          <label style="flex:0 0 115px">Tầng
-            <select id="drawerLevelSelect" data-code="${escapeHtml(r.code)}" ${currentMaxL ? "" : "disabled"}>${makeLevelOpts(currentSlot.zoneId, currentSlot.level)}</select>
-          </label>
-          <button type="button" class="daily-btn daily-btn-dark" id="drawerView3d" data-code="${escapeHtml(r.code)}">Xem 3D ↗</button>
+      <div class="drawer-shelf-box" id="drawerAllocBox" data-code="${escapeHtml(r.code)}">
+        <div class="shelf-assign-head">
+          <strong style="font-size:12px;color:var(--brand-dark)">Phân bổ vị trí kệ 3D (Tồn thực tế: ${numFmt.format(actual.total)} ${escapeHtml(actual.unit)})</strong>
         </div>
+        ${buildAllocRowsHtml(r.code, actual.total, actual.unit, true)}
       </div>
     ` : ""}
     <div class="drawer-kpis">
@@ -1320,45 +1365,48 @@ function renderShelfModalBody() {
     return;
   }
 
-  // Tab: Theo Mã vật tư
+  // Tab: Theo Mã vật tư (hỗ trợ chia 1 mã ra nhiều kệ/tầng theo SL thực tế)
   const itemMap = new Map();
   state.stock.forEach((r) => {
     if (!r.code) return;
     if (!itemMap.has(r.code)) {
-      itemMap.set(r.code, { code: r.code, name: r.name, group: r.group || "Chưa phân nhóm", rows: 0 });
+      itemMap.set(r.code, { code: r.code, name: r.name, group: r.group || "Chưa phân nhóm", total: 0, unit: r.unit || "" });
     }
-    itemMap.get(r.code).rows++;
+    const entry = itemMap.get(r.code);
+    entry.total = Number((entry.total + Math.max(0, r.total || 0)).toFixed(4));
+    if (!entry.unit && r.unit) entry.unit = r.unit;
   });
   const items = [...itemMap.values()]
     .filter((it) => !q || it.code.toLocaleLowerCase("vi").includes(q) || it.name.toLocaleLowerCase("vi").includes(q) || it.group.toLocaleLowerCase("vi").includes(q))
     .sort((a, b) => {
-      const aSet = assigned.items[a.code] ? 1 : 0;
-      const bSet = assigned.items[b.code] ? 1 : 0;
+      const aSet = window.Warehouse3D.getItemAllocations(a.code).length ? 1 : 0;
+      const bSet = window.Warehouse3D.getItemAllocations(b.code).length ? 1 : 0;
       return bSet - aSet || a.code.localeCompare(b.code, "vi");
     });
 
-  const shown = items.slice(0, 120);
+  const shown = items.slice(0, 80);
   body.innerHTML = shown.length ? shown.map((it) => {
-    const slot = window.Warehouse3D.parseSlot(assigned.items[it.code]);
-    const grpSlot = window.Warehouse3D.parseSlot(assigned.groups[it.group]);
-    const grpZoneName = grpSlot.zoneId ? (zones.find((z) => z.id === grpSlot.zoneId)?.name || "") : "";
-    const defaultLabel = grpZoneName
-      ? `Theo nhóm (${grpZoneName}${grpSlot.level ? " · T" + grpSlot.level : ""})`
-      : "Tự động";
-    const maxL = zones.find((x) => x.id === slot.zoneId)?.levels || 0;
+    const allocs = window.Warehouse3D.getItemAllocations(it.code);
+    const sumAlloc = Number(allocs.reduce((s, a) => s + (a.qty === null ? it.total : a.qty), 0).toFixed(4));
+    const remain = Number((it.total - sumAlloc).toFixed(4));
+    const pillClass = !allocs.length ? "" : (remain < -0.0001 ? "is-over" : remain <= 0.0001 ? "is-full" : "is-partial");
+    const pillText = !allocs.length
+      ? `Tồn: ${numFmt.format(it.total)} ${escapeHtml(it.unit)} · Tự động`
+      : `${allocs.length} vị trí · ${numFmt.format(sumAlloc)}/${numFmt.format(it.total)} ${escapeHtml(it.unit)}`;
+
     return `
-      <div class="shelf-assign-row ${slot.zoneId ? "is-assigned" : ""}">
-        <div class="shelf-assign-info">
-          <strong title="${escapeHtml(it.name)}">${escapeHtml(it.code)} · ${escapeHtml(it.name || "Chưa có tên")}</strong>
-          <small>${escapeHtml(it.group)} · ${numFmt.format(it.rows)} dòng tồn</small>
+      <div class="shelf-assign-row ${allocs.length ? "is-assigned" : ""}">
+        <div class="shelf-assign-head">
+          <div class="shelf-assign-info">
+            <strong title="${escapeHtml(it.name)}">${escapeHtml(it.code)} · ${escapeHtml(it.name || "Chưa có tên")}</strong>
+            <small>${escapeHtml(it.group)}</small>
+          </div>
+          <span class="shelf-stock-pill ${pillClass}">${pillText}</span>
         </div>
-        <div class="shelf-assign-pickers">
-          <select class="shelf-zone-sel" data-assign-item="${escapeHtml(it.code)}">${makeOptions(slot.zoneId, defaultLabel)}</select>
-          <select class="shelf-level-sel" data-assign-item-level="${escapeHtml(it.code)}" ${maxL ? "" : "disabled"}>${makeLevelOptions(slot.zoneId, slot.level)}</select>
-        </div>
+        ${buildAllocRowsHtml(it.code, it.total, it.unit, false)}
       </div>
     `;
-  }).join("") + (items.length > 120 ? `<p class="report-empty">Đang hiển thị 120/${numFmt.format(items.length)} mã. Nhập từ khóa để tìm nhanh mã cụ thể.</p>` : "")
+  }).join("") + (items.length > 80 ? `<p class="report-empty">Đang hiển thị 80/${numFmt.format(items.length)} mã. Nhập từ khóa để tìm nhanh mã cụ thể.</p>` : "")
     : '<p class="report-empty">Không tìm thấy mã vật tư phù hợp.</p>';
 }
 
@@ -1626,37 +1674,100 @@ function registerEvents() {
     });
   });
 
+  function handleAllocationChange(code, containerEl, refreshCallback) {
+    if (!window.Warehouse3D || !containerEl) return;
+    const actual = getMaterialActualStock(code);
+    const rows = [...containerEl.querySelectorAll(".alloc-row")];
+    const next = [];
+    let running = 0;
+
+    rows.forEach((row) => {
+      const zoneId = row.querySelector('[data-alloc-field="zoneId"]')?.value || "";
+      const level = Number(row.querySelector('[data-alloc-field="level"]')?.value) || 0;
+      let qty = Number(row.querySelector('[data-alloc-field="qty"]')?.value);
+      if (!Number.isFinite(qty) || qty < 0) qty = 0;
+      // Không cho vượt quá tồn thực tế còn lại
+      const maxAllow = Math.max(0, Number((actual.total - running).toFixed(4)));
+      if (qty > maxAllow) qty = maxAllow;
+      running = Number((running + qty).toFixed(4));
+      if (zoneId && qty > 0) next.push({ zoneId, level, qty });
+    });
+
+    window.Warehouse3D.setItemAllocations(code, next);
+    refreshCallback();
+  }
+
+  function handleAllocationAdd(code, refreshCallback) {
+    if (!window.Warehouse3D) return;
+    const actual = getMaterialActualStock(code);
+    const current = window.Warehouse3D.getItemAllocations(code).map((a) => ({
+      zoneId: a.zoneId,
+      level: a.level || 0,
+      qty: a.qty === null ? actual.total : a.qty
+    }));
+    const used = current.reduce((s, a) => s + a.qty, 0);
+    const remain = Number((actual.total - used).toFixed(4));
+    if (remain <= 0.0001) return;
+
+    const usedZones = new Set(current.map((a) => a.zoneId));
+    const pickZone = window.Warehouse3D.ZONES.find((z) => !usedZones.has(z.id)) || window.Warehouse3D.ZONES[0];
+    current.push({ zoneId: pickZone.id, level: pickZone.levels > 1 ? 1 : 0, qty: remain });
+    window.Warehouse3D.setItemAllocations(code, current);
+    refreshCallback();
+  }
+
+  function handleAllocationDelete(code, idx, refreshCallback) {
+    if (!window.Warehouse3D) return;
+    const actual = getMaterialActualStock(code);
+    const current = window.Warehouse3D.getItemAllocations(code).map((a) => ({
+      zoneId: a.zoneId,
+      level: a.level || 0,
+      qty: a.qty === null ? actual.total : a.qty
+    }));
+    current.splice(idx, 1);
+    window.Warehouse3D.setItemAllocations(code, current);
+    refreshCallback();
+  }
+
+  function refreshDrawerAllocBox(code) {
+    const box = byId("drawerAllocBox");
+    if (!box) return;
+    const actual = getMaterialActualStock(code);
+    box.innerHTML = `
+      <div class="shelf-assign-head">
+        <strong style="font-size:12px;color:var(--brand-dark)">Phân bổ vị trí kệ 3D (Tồn thực tế: ${numFmt.format(actual.total)} ${escapeHtml(actual.unit)})</strong>
+      </div>
+      ${buildAllocRowsHtml(code, actual.total, actual.unit, true)}
+    `;
+  }
+
   // Drawer events
   byId("drawerClose").addEventListener("click", closeDrawer);
   byId("drawerBackdrop").addEventListener("click", closeDrawer);
   byId("detailDrawer").addEventListener("change", (e) => {
-    if (!window.Warehouse3D) return;
-    const zoneSel = e.target.closest("#drawerShelfSelect");
-    const lvlSel = byId("drawerLevelSelect");
-    if (zoneSel) {
-      const zId = zoneSel.value;
-      window.Warehouse3D.setItemZone(zoneSel.dataset.code, zId, 0);
-      const z = window.Warehouse3D.ZONES.find((x) => x.id === zId);
-      const maxL = z ? z.levels : 0;
-      if (lvlSel) {
-        lvlSel.disabled = !maxL;
-        lvlSel.innerHTML = maxL
-          ? '<option value="0">Tất cả tầng</option>' + Array.from({ length: maxL }, (_, i) => `<option value="${i + 1}">Tầng ${i + 1}</option>`).join("")
-          : '<option value="0">—</option>';
-      }
-      return;
-    }
-    if (e.target.closest("#drawerLevelSelect")) {
-      const zId = byId("drawerShelfSelect")?.value || "";
-      window.Warehouse3D.setItemZone(lvlSel.dataset.code, zId, Number(lvlSel.value) || 0);
+    const field = e.target.closest("[data-alloc-field]");
+    if (field) {
+      const code = field.dataset.allocCode;
+      const container = field.closest("[data-alloc-container]");
+      handleAllocationChange(code, container, () => refreshDrawerAllocBox(code));
     }
   });
   byId("detailDrawer").addEventListener("click", (e) => {
-    if (e.target.closest("#drawerCloseFoot")) closeDrawer();
-    const view3d = e.target.closest("#drawerView3d");
-    if (view3d && window.Warehouse3D) {
-      const zId = byId("drawerShelfSelect")?.value || "ke-1";
-      const lvl = Number(byId("drawerLevelSelect")?.value) || 0;
+    if (e.target.closest("#drawerCloseFoot")) { closeDrawer(); return; }
+    const addBtn = e.target.closest("[data-alloc-add]");
+    if (addBtn) {
+      handleAllocationAdd(addBtn.dataset.allocAdd, () => refreshDrawerAllocBox(addBtn.dataset.allocAdd));
+      return;
+    }
+    const delBtn = e.target.closest("[data-alloc-del]");
+    if (delBtn) {
+      handleAllocationDelete(delBtn.dataset.allocDel, Number(delBtn.dataset.allocIdx), () => refreshDrawerAllocBox(delBtn.dataset.allocDel));
+      return;
+    }
+    const viewBtn = e.target.closest("[data-view-alloc-zone]");
+    if (viewBtn && window.Warehouse3D) {
+      const zId = viewBtn.dataset.viewAllocZone;
+      const lvl = Number(viewBtn.dataset.viewAllocLevel) || 0;
       closeDrawer();
       location.hash = "warehouse3d";
       setTimeout(() => window.Warehouse3D.focusZone(zId, lvl), 120);
@@ -1684,21 +1795,27 @@ function registerEvents() {
     });
   });
   byId("shelfAssignSearch").addEventListener("input", renderShelfModalBody);
+  byId("shelfModalBody").addEventListener("click", (e) => {
+    const addBtn = e.target.closest("[data-alloc-add]");
+    if (addBtn) {
+      handleAllocationAdd(addBtn.dataset.allocAdd, renderShelfModalBody);
+      return;
+    }
+    const delBtn = e.target.closest("[data-alloc-del]");
+    if (delBtn) {
+      handleAllocationDelete(delBtn.dataset.allocDel, Number(delBtn.dataset.allocIdx), renderShelfModalBody);
+    }
+  });
   byId("shelfModalBody").addEventListener("change", (e) => {
     if (!window.Warehouse3D) return;
+    const field = e.target.closest("[data-alloc-field]");
+    if (field) {
+      const code = field.dataset.allocCode;
+      const container = field.closest("[data-alloc-container]");
+      handleAllocationChange(code, container, renderShelfModalBody);
+      return;
+    }
     const row = e.target.closest(".shelf-assign-row");
-    const itemSel = e.target.closest("select[data-assign-item]");
-    if (itemSel) {
-      window.Warehouse3D.setItemZone(itemSel.dataset.assignItem, itemSel.value, 0);
-      renderShelfModalBody();
-      return;
-    }
-    const itemLvlSel = e.target.closest("select[data-assign-item-level]");
-    if (itemLvlSel && row) {
-      const zId = row.querySelector("select[data-assign-item]")?.value || "";
-      window.Warehouse3D.setItemZone(itemLvlSel.dataset.assignItemLevel, zId, Number(itemLvlSel.value) || 0);
-      return;
-    }
     const grpSel = e.target.closest("select[data-assign-group]");
     if (grpSel) {
       window.Warehouse3D.setGroupZone(grpSel.dataset.assignGroup, grpSel.value, 0);
