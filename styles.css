@@ -609,8 +609,8 @@ tbody tr.row-sub-detail td:first-child { padding-left: 26px; }
   overflow: hidden;
 }
 .warehouse-3d-stage:fullscreen { width: 100vw; height: 100vh; border: 0; border-radius: 0; }
-.warehouse-3d-canvas { position: absolute; inset: 0; }
-.warehouse-3d-canvas canvas { display: block; width: 100%; height: 100%; }
+.warehouse-3d-canvas { position: absolute; inset: 0; touch-action: none; }
+.warehouse-3d-canvas canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 .hud3d-topbar { position: absolute; top: 14px; left: 14px; right: 14px; z-index: 6; display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 10px; pointer-events: none; }
 .hud3d-left-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; pointer-events: auto; }
 .hud3d-presets, .hud3d-actions { display: flex; flex-wrap: wrap; gap: 6px; pointer-events: auto; }
@@ -757,6 +757,14 @@ tbody tr.row-sub-detail td:first-child { padding-left: 26px; }
   .vtp-filter-grid, .kpi-grid { grid-template-columns: repeat(2, 1fr); }
   .data-status, .vtp-tool-link { display: none; }
   .vtp-footer { flex-direction: column; }
+  .warehouse-3d-stage { height: 76vh; min-height: 460px; border-radius: 12px; }
+  .hud3d-topbar { top: 10px; left: 10px; right: 10px; gap: 6px; }
+  .hud3d-left-group { width: 100%; gap: 6px; }
+  .hud3d-presets, .hud3d-actions { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; padding-bottom: 2px; }
+  .hud3d-btn { padding: 6px 10px; font-size: 10.5px; white-space: nowrap; flex-shrink: 0; }
+  .hud3d-search-wrap { width: 100%; }
+  .hud3d-telemetry { left: 10px; right: 10px; bottom: 10px; gap: 8px; font-size: 10px; padding: 6px 10px; }
+  .hud3d-inspector { top: auto; left: 10px; right: 10px; bottom: 10px; width: auto; max-height: 55%; }
 }
 @media print {
   .vtp-header, #filterSection, .daily-toolbar, .table-pagination, .detail-drawer, .drawer-backdrop, .shelf-modal { display: none !important; }

@@ -110,6 +110,11 @@
   let visible = false;
   let rafId = 0;
   let clock = null;
+  const isMobileDevice = () =>
+    (window.matchMedia && window.matchMedia("(max-width: 900px)").matches) ||
+    (typeof navigator !== "undefined" && navigator.maxTouchPoints > 0);
+  const sharedUnitBoxGeo = new THREE.BoxGeometry(1, 1, 1);
+  let sharedCrateMats = null;
 
   let container, canvasWrap, tooltipEl, inspectorEl, inspectorBodyEl, inspectorTitleEl, inspectorZoneEl, telemetryEl;
   let searchInputEl, searchClearEl, searchResultsEl;
@@ -162,7 +167,8 @@
   }
 
   function addBox(w, h, d, x, y, z, material, castShadow = true, parent = scene) {
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+    const mesh = new THREE.Mesh(sharedUnitBoxGeo, material);
+    mesh.scale.set(w, h, d);
     mesh.position.set(x, y, z);
     mesh.castShadow = castShadow;
     mesh.receiveShadow = true;
@@ -467,6 +473,31 @@
     addBox(padW, 0.13, 0.08, padX, 0.065, pz(439) - 0.04, whiteCurbMat);
   }
 
+  function ensureCrateMaterials() {
+    if (sharedCrateMats) return sharedCrateMats;
+    if (!cardboardTexCache) {
+      cardboardTexCache = {
+        kraft: makeCardboardTexture("#b88a58"),
+        darkKraft: makeCardboardTexture("#9e7347"),
+        blueBin: makeCardboardTexture("#3b6e9c"),
+        alert: makeCardboardTexture("#c96538")
+      };
+    }
+    sharedCrateMats = {
+      kraft: new THREE.MeshStandardMaterial({ map: cardboardTexCache.kraft, roughness: 0.72, metalness: 0.05 }),
+      darkKraft: new THREE.MeshStandardMaterial({ map: cardboardTexCache.darkKraft, roughness: 0.72, metalness: 0.05 }),
+      blueBin: new THREE.MeshStandardMaterial({ map: cardboardTexCache.blueBin, roughness: 0.72, metalness: 0.05 }),
+      alert: new THREE.MeshStandardMaterial({ map: cardboardTexCache.alert, roughness: 0.72, metalness: 0.05 }),
+      dim: new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.85, transparent: true, opacity: 0.24 }),
+      highlight: new THREE.MeshStandardMaterial({ color: 0xfff3b0, emissive: 0xf59e0b, emissiveIntensity: 0.65, roughness: 0.45 }),
+      heatRed: new THREE.MeshStandardMaterial({ color: 0xe25038, emissive: 0xe25038, emissiveIntensity: 0.35, transparent: true, opacity: 0.78 }),
+      heatOrange: new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xf59e0b, emissiveIntensity: 0.35, transparent: true, opacity: 0.78 }),
+      heatGreen: new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x10b981, emissiveIntensity: 0.35, transparent: true, opacity: 0.78 }),
+      heatBlue: new THREE.MeshStandardMaterial({ color: 0x3b82f6, emissive: 0x3b82f6, emissiveIntensity: 0.35, transparent: true, opacity: 0.78 })
+    };
+    return sharedCrateMats;
+  }
+
   function rebuildCargoOnShelves() {
     if (!cargoGroup) return;
     while (cargoGroup.children.length) {
@@ -602,14 +633,7 @@
       const d = ((spec.y2 - spec.y1) * 10.2) / 503;
       // Sàn chất hàng 5cm: xếp kiện hàng thành lưới 2 cột ngay trên mặt sàn
       if (spec.isPlatform) {
-        if (!cardboardTexCache) {
-          cardboardTexCache = {
-            kraft: makeCardboardTexture("#b88a58"),
-            darkKraft: makeCardboardTexture("#9e7347"),
-            blueBin: makeCardboardTexture("#3b6e9c"),
-            alert: makeCardboardTexture("#c96538")
-          };
-        }
+        const mats = ensureCrateMaterials();
         const palletMat = new THREE.MeshStandardMaterial({ color: 0x8a6942, roughness: 0.88 });
         const cols = 2;
         const rowsGrid = 4;
@@ -631,17 +655,16 @@
           const boxH = 0.52 + ((i * 11) % 4) * 0.09;
 
           addBox(bw + 0.06, 0.05, bd + 0.06, bx, 0.085, bz, palletMat, false, cargoGroup);
-          const tex = hasBlk
-            ? cardboardTexCache.alert
-            : (i % 3 === 0 ? cardboardTexCache.blueBin : (i % 2 === 0 ? cardboardTexCache.kraft : cardboardTexCache.darkKraft));
-          const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.72, metalness: 0.05 });
-          const crate = addBox(bw, boxH, bd, bx, 0.11 + boxH / 2, bz, mat, true, cargoGroup);
+          const origMat = hasBlk
+            ? mats.alert
+            : (i % 3 === 0 ? mats.blueBin : (i % 2 === 0 ? mats.kraft : mats.darkKraft));
+          const crate = addBox(bw, boxH, bd, bx, 0.11 + boxH / 2, bz, origMat, !isMobileDevice(), cargoGroup);
           crate.rotation.y = ((i % 3) - 1) * 0.03;
           crate.userData = {
             baseColor: 0xb88a58,
             density,
             hasBlocked: hasBlk,
-            origMap: tex,
+            origMat,
             zoneId: spec.id,
             zoneName: spec.name,
             level: 1,
@@ -689,15 +712,9 @@
       const levelBlocked = levelRows.map((arr) => arr.some((x) => x.blocked > 0));
       const maxLvlCount = Math.max(...levelCounts, 1);
 
-      if (!cardboardTexCache) {
-        cardboardTexCache = {
-          kraft: makeCardboardTexture("#b88a58"),
-          darkKraft: makeCardboardTexture("#9e7347"),
-          blueBin: makeCardboardTexture("#3b6e9c"),
-          alert: makeCardboardTexture("#c96538")
-        };
-      }
+      const mats = ensureCrateMaterials();
       const palletMat = new THREE.MeshStandardMaterial({ color: 0x8a6942, roughness: 0.88 });
+      const mobile = isMobileDevice();
 
       for (let lvlIdx = 0; lvlIdx < spec.levels; lvlIdx++) {
         const rowsInLvl = levelRows[lvlIdx];
@@ -730,20 +747,19 @@
           const pd = Math.max(0.2, bd + 0.04);
           addBox(pw, 0.032, pd, bx, shelfY + 0.044, bz, palletMat, false, cargoGroup);
 
-          // Thùng carton / khay nhựa có băng keo & tem mã vạch
-          const tex = levelBlocked[lvlIdx]
-            ? cardboardTexCache.alert
-            : ((lvlIdx + sIdx) % 4 === 0 ? cardboardTexCache.blueBin : ((lvlIdx + sIdx) % 2 === 0 ? cardboardTexCache.kraft : cardboardTexCache.darkKraft));
-          const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.72, metalness: 0.05 });
+          // Dùng chung material đã cache để tăng FPS mạnh trên mobile
+          const origMat = levelBlocked[lvlIdx]
+            ? mats.alert
+            : ((lvlIdx + sIdx) % 4 === 0 ? mats.blueBin : ((lvlIdx + sIdx) % 2 === 0 ? mats.kraft : mats.darkKraft));
           const crateW = Math.max(0.18, bw);
           const crateD = Math.max(0.18, bd);
-          const crate = addBox(crateW, boxH, crateD, bx, shelfY + 0.06 + boxH / 2, bz, mat, true, cargoGroup);
+          const crate = addBox(crateW, boxH, crateD, bx, shelfY + 0.06 + boxH / 2, bz, origMat, !mobile, cargoGroup);
           crate.rotation.y = (((lvlIdx * 3 + sIdx) % 5) - 2) * 0.025;
           crate.userData = {
             baseColor,
             density: lvlDensity,
             hasBlocked: levelBlocked[lvlIdx],
-            origMap: tex,
+            origMat,
             zoneId: spec.id,
             zoneName: spec.name,
             level: lvlIdx + 1,
@@ -778,44 +794,24 @@
   }
 
   function applyXrayStyle() {
+    const mats = ensureCrateMaterials();
     crateMeshes.forEach((mesh) => {
-      const { density, hasBlocked, origMap } = mesh.userData;
+      const { density, hasBlocked, origMat } = mesh.userData;
       if (highlightedCrate) {
-        if (mesh === highlightedCrate) {
-          mesh.material.map = origMap || null;
-          mesh.material.color.setHex(0xfff3b0);
-          mesh.material.emissive.setHex(0xf59e0b);
-          mesh.material.emissiveIntensity = 0.65;
-          mesh.material.transparent = false;
-          mesh.material.opacity = 1;
-        } else {
-          mesh.material.map = origMap || null;
-          mesh.material.color.setHex(0x94a3b8);
-          mesh.material.emissive.setHex(0x000000);
-          mesh.material.emissiveIntensity = 0;
-          mesh.material.transparent = true;
-          mesh.material.opacity = 0.24;
-        }
-        mesh.material.needsUpdate = true;
+        mesh.material = mesh === highlightedCrate ? mats.highlight : mats.dim;
         return;
       }
       if (xrayMode) {
-        const heatColor = hasBlocked ? 0xe25038 : density > 0.65 ? 0xf59e0b : density > 0.35 ? 0x10b981 : 0x3b82f6;
-        mesh.material.map = null;
-        mesh.material.color.setHex(heatColor);
-        mesh.material.emissive.setHex(heatColor);
-        mesh.material.emissiveIntensity = 0.35;
-        mesh.material.transparent = true;
-        mesh.material.opacity = 0.78;
+        mesh.material = hasBlocked
+          ? mats.heatRed
+          : density > 0.65
+            ? mats.heatOrange
+            : density > 0.35
+              ? mats.heatGreen
+              : mats.heatBlue;
       } else {
-        mesh.material.map = origMap || null;
-        mesh.material.color.setHex(0xffffff);
-        mesh.material.emissive.setHex(0x000000);
-        mesh.material.emissiveIntensity = 0;
-        mesh.material.transparent = false;
-        mesh.material.opacity = 1;
+        mesh.material = origMat || mats.kraft;
       }
-      mesh.material.needsUpdate = true;
     });
   }
 
@@ -1008,21 +1004,44 @@
     const raycaster = new THREE.Raycaster();
     const mouse = new THREE.Vector2();
 
+    const activePointers = new Map();
+    let pinchStartDist = 0;
+    let pinchStartRadius = 0;
+    let pinchMidX = 0;
+    let pinchMidY = 0;
+
     dom.addEventListener("pointerdown", (e) => {
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY, type: e.pointerType });
+      if (dom.setPointerCapture) {
+        try { dom.setPointerCapture(e.pointerId); } catch {}
+      }
       camState.downX = e.clientX;
       camState.downY = e.clientY;
       camState.lastX = e.clientX;
       camState.lastY = e.clientY;
-      if (e.button === 2) camState.panning = true;
-      else camState.dragging = true;
+
+      if (activePointers.size === 2) {
+        const pts = [...activePointers.values()];
+        pinchStartDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
+        pinchStartRadius = camState.desiredSpherical.radius;
+        pinchMidX = (pts[0].x + pts[1].x) / 2;
+        pinchMidY = (pts[0].y + pts[1].y) / 2;
+        camState.dragging = false;
+        camState.panning = false;
+      } else if (activePointers.size === 1) {
+        if (e.button === 2) camState.panning = true;
+        else camState.dragging = true;
+      }
       autoTour = false;
       const tourBtn = document.getElementById("btn3dAutoTour");
       if (tourBtn) tourBtn.classList.remove("is-active");
     });
 
-    window.addEventListener("pointerup", (e) => {
+    function releasePointer(e) {
+      const hadSingle = activePointers.size === 1 && activePointers.has(e.pointerId);
+      activePointers.delete(e.pointerId);
       const moved = Math.hypot(e.clientX - camState.downX, e.clientY - camState.downY);
-      if ((camState.dragging || camState.panning) && moved < 5 && visible) {
+      if (hadSingle && (camState.dragging || camState.panning) && moved < 7 && visible) {
         const rect = dom.getBoundingClientRect();
         mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
         mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
@@ -1032,20 +1051,53 @@
           openInspector(hits[0].object.userData.zoneId);
         }
       }
-      camState.dragging = false;
-      camState.panning = false;
-    });
+      if (activePointers.size < 2) pinchStartDist = 0;
+      if (activePointers.size === 0) {
+        camState.dragging = false;
+        camState.panning = false;
+      }
+    }
+
+    window.addEventListener("pointerup", releasePointer);
+    window.addEventListener("pointercancel", releasePointer);
 
     dom.addEventListener("pointermove", (e) => {
       if (!visible) return;
+      if (activePointers.has(e.pointerId)) {
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY, type: e.pointerType });
+      }
+
+      // Hỗ trợ 2 ngón chụm phóng to/thu nhỏ + kéo di chuyển mượt trên điện thoại
+      if (activePointers.size === 2) {
+        const pts = [...activePointers.values()];
+        const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
+        const midX = (pts[0].x + pts[1].x) / 2;
+        const midY = (pts[0].y + pts[1].y) / 2;
+        if (pinchStartDist > 0) {
+          const scale = pinchStartDist / dist;
+          camState.desiredSpherical.radius = Math.max(4.5, Math.min(42, pinchStartRadius * scale));
+        }
+        const mdx = midX - pinchMidX;
+        const mdy = midY - pinchMidY;
+        pinchMidX = midX;
+        pinchMidY = midY;
+        const panSpeed = camState.desiredSpherical.radius * 0.0014;
+        const right = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 0);
+        const forward = new THREE.Vector3().crossVectors(camera.up, right).normalize();
+        camState.desiredTarget.addScaledVector(right, -mdx * panSpeed);
+        camState.desiredTarget.addScaledVector(forward, mdy * panSpeed);
+        return;
+      }
+
       const dx = e.clientX - camState.lastX;
       const dy = e.clientY - camState.lastY;
       camState.lastX = e.clientX;
       camState.lastY = e.clientY;
 
       if (camState.dragging) {
-        camState.desiredSpherical.theta -= dx * 0.0065;
-        camState.desiredSpherical.phi = Math.max(0.08, Math.min(Math.PI / 2.02, camState.desiredSpherical.phi - dy * 0.0065));
+        const rotSpeed = e.pointerType === "touch" ? 0.0085 : 0.0065;
+        camState.desiredSpherical.theta -= dx * rotSpeed;
+        camState.desiredSpherical.phi = Math.max(0.08, Math.min(Math.PI / 2.02, camState.desiredSpherical.phi - dy * rotSpeed));
         return;
       }
       if (camState.panning) {
@@ -1056,6 +1108,9 @@
         camState.desiredTarget.addScaledVector(forward, dy * panSpeed);
         return;
       }
+
+      // Không raycast hover trên màn hình cảm ứng để giữ 60fps
+      if (e.pointerType === "touch") return;
 
       const rect = dom.getBoundingClientRect();
       mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
@@ -1243,9 +1298,10 @@
     const h = canvasWrap.clientHeight || 600;
     camera = new THREE.PerspectiveCamera(44, w / h, 0.1, 100);
 
-    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.shadowMap.enabled = true;
+    const mobile = isMobileDevice();
+    renderer = new THREE.WebGLRenderer({ antialias: !mobile, alpha: false, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobile ? 1.25 : 2));
+    renderer.shadowMap.enabled = !mobile;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -1257,8 +1313,8 @@
     scene.add(new THREE.HemisphereLight(0xeaf3f8, 0x2d3e48, 1.05));
     const sun = new THREE.DirectionalLight(0xffffff, 1.15);
     sun.position.set(-5, 11, 7);
-    sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
+    sun.castShadow = !mobile;
+    sun.shadow.mapSize.set(mobile ? 1024 : 2048, mobile ? 1024 : 2048);
     sun.shadow.camera.left = -22;
     sun.shadow.camera.right = 22;
     sun.shadow.camera.top = 22;
