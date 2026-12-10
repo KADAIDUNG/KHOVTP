@@ -657,7 +657,34 @@ tbody tr.row-sub-detail td:first-child { padding-left: 26px; }
 .hud-item-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; padding: 9px 11px; border-radius: 10px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.08); }
 .hud-item-row strong { display: block; font-size: 11.5px; color: #fafafa; }
 .hud-item-row small { display: block; font-size: 10px; color: #a1a1aa; margin-top: 2px; }
-.hud-item-row > span { flex-shrink: 0; font-size: 11.5px; font-weight: 700; color: #fca5a5; }
+.hud-item-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.hud-item-right > span { font-size: 11.5px; font-weight: 700; color: #fca5a5; white-space: nowrap; }
+.hud-item-remove { width: 22px; height: 22px; border: 1px solid rgba(254, 202, 202, 0.35); border-radius: 6px; background: rgba(185, 28, 28, 0.25); color: #fecaca; font-size: 10px; display: grid; place-items: center; }
+.hud-item-remove:hover { background: var(--brand); color: #fff; }
+.hud-action-row { display: flex; gap: 6px; align-items: stretch; }
+.hud-add-trigger { flex: 1; padding: 9px 10px; border: 1.5px dashed #f87171; border-radius: 9px; background: rgba(185, 28, 28, 0.22); color: #fecaca; font-size: 11px; font-weight: 700; text-align: center; transition: all 0.15s ease; }
+.hud-add-trigger:hover { background: var(--brand); border-style: solid; color: #fff; }
+.hud-clear-btn { flex-shrink: 0; padding: 0 10px; border: 1px solid rgba(254, 202, 202, 0.35); border-radius: 9px; background: rgba(255, 255, 255, 0.08); color: #fca5a5; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.hud-clear-btn:hover { background: var(--brand); border-color: var(--brand); color: #fff; }
+.hud-add-box { padding: 10px; border-radius: 10px; border: 1px solid rgba(254, 202, 202, 0.35); background: rgba(255, 255, 255, 0.06); display: flex; flex-direction: column; gap: 8px; }
+.hud-add-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 11px; color: #fecaca; }
+.hud-add-head button { width: 22px; height: 22px; border: 0; border-radius: 6px; background: rgba(255, 255, 255, 0.12); color: #fff; font-size: 11px; }
+.hud-add-box input { height: 32px; background: rgba(15, 23, 42, 0.85); border-color: rgba(255, 255, 255, 0.2); color: #fff; font-size: 11.5px; }
+.hud-add-suggest { max-height: 155px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+.hud-add-opt { width: 100%; text-align: left; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 8px; background: rgba(255, 255, 255, 0.05); color: #fff; padding: 7px 9px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.hud-add-opt:hover { background: rgba(185, 28, 28, 0.42); border-color: #f87171; }
+.hud-add-opt strong { display: block; font-size: 11px; }
+.hud-add-opt small { display: block; font-size: 9.5px; color: #a1a1aa; max-width: 155px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hud-add-opt span { font-size: 10px; font-weight: 700; color: #86efac; white-space: nowrap; }
+.hud-add-empty { font-size: 11px; color: #a1a1aa; text-align: center; padding: 6px; }
+.hud-add-selected { display: flex; flex-direction: column; gap: 6px; padding-top: 4px; border-top: 1px dashed rgba(255, 255, 255, 0.15); }
+.hud-add-sel-info { font-size: 11px; color: #f4f4f5; line-height: 1.4; }
+.hud-add-sel-info small { color: #86efac; }
+.hud-add-qty-row { display: flex; align-items: center; gap: 6px; }
+.hud-add-qty-row input { width: 100px; text-align: right; font-weight: 700; }
+.hud-add-qty-row span { font-size: 11px; color: #d4d4d8; }
+.hud-add-save { margin-left: auto; height: 32px; padding: 0 12px; border: 0; border-radius: 8px; background: var(--brand); color: #fff; font-size: 11.5px; font-weight: 700; }
+.hud-add-save:hover { background: #dc2626; }
 .hud-empty { margin: 0; color: #a1a1aa; font-size: 11.5px; }
 .hud-jump-btn { margin-top: auto; display: block; text-align: center; padding: 10px; border-radius: 9px; background: var(--brand); color: #fff; font-size: 11.5px; font-weight: 700; text-decoration: none; }
 

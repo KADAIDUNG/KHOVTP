@@ -6,17 +6,17 @@
   const px = (x) => ((x - 208.5) * ROOM_W) / 297;
   const pz = (y) => ((y - 562.5) * 10.2) / 503;
 
-  // 9 vị trí kho đánh mã chuẩn dễ kiểm soát: Khu A (A1, A2), Sàn (S1), Khu B 5 tầng (B1–B6)
+  // 9 vị trí kho chia thành từng khoang/ô kệ thực tế (bays = số kệ ghép liền nhau, levels = số tầng dọc)
   const SHELF_SPECS = [
-    { id: "ke-1", name: "A1 · Kệ cửa vào (2T)", zone: "KHU A · CỬA VÀO", x1: 109, x2: 279, y1: 24, y2: 69, levels: 2, color: 0xb8895d, edge: 0x805e40, hex: "#bb8b59", labelY: 2.28, labelW: 2.25 },
-    { id: "ke-3", name: "A2 · Kệ nền trắng (2T)", zone: "KHU A · NỀN TRẮNG", x1: 295, x2: 349, y1: 42, y2: 222, levels: 2, color: 0xe26038, edge: 0x9e3b1c, hex: "#ef805a", labelY: 2.3, labelW: 2.25, isOrange: true },
-    { id: "san-chat-hang", name: "S1 · Sàn chất hàng", zone: "KHU SÀN · CAO 5CM", x1: 265, x2: 354, y1: 448, y2: 696, levels: 1, color: 0x8a9aa6, edge: 0x526370, hex: "#94a3b8", labelY: 1.45, labelW: 2.15, isPlatform: true },
-    { id: "ke-2a", name: "B1 · Dọc trái dài (5T)", zone: "KHU B · KỆ 5 TẦNG", x1: 63, x2: 108, y1: 491, y2: 1056, levels: 5, color: 0x6288a4, edge: 0x365c79, hex: "#527c9a", labelY: 3.68, labelW: 2.1 },
-    { id: "ke-2b", name: "B2 · Giữa trái (5T)", zone: "KHU B · KỆ 5 TẦNG", x1: 165, x2: 210, y1: 751, y2: 960, levels: 5, color: 0x6288a4, edge: 0x365c79, hex: "#527c9a", labelY: 3.68, labelW: 1.9 },
-    { id: "ke-2c", name: "B3 · Giữa phải (5T)", zone: "KHU B · KỆ 5 TẦNG", x1: 239, x2: 284, y1: 751, y2: 960, levels: 5, color: 0x6288a4, edge: 0x365c79, hex: "#527c9a", labelY: 3.68, labelW: 1.9 },
-    { id: "ke-2d", name: "B4 · Dọc phải (5T)", zone: "KHU B · KỆ 5 TẦNG", x1: 313, x2: 357, y1: 751, y2: 1056, levels: 5, color: 0x6288a4, edge: 0x365c79, hex: "#527c9a", labelY: 3.68, labelW: 1.9 },
-    { id: "ke-2e", name: "B5 · Ngang cuối (5T)", zone: "KHU B · KỆ 5 TẦNG", x1: 63, x2: 357, y1: 1056, y2: 1101, levels: 5, color: 0x4f789a, edge: 0x2d4f6b, hex: "#426c92", labelY: 3.72, labelW: 2.15 },
-    { id: "ke-2f", name: "B6 · Ngang đầu B3–B4 (5T)", zone: "KHU B · KỆ 5 TẦNG", x1: 239, x2: 357, y1: 706, y2: 751, levels: 5, color: 0x4f789a, edge: 0x2d4f6b, hex: "#426c92", labelY: 3.72, labelW: 2.25 }
+    { id: "ke-1", name: "A1 · Kệ cửa vào (2T)", zone: "KHU A · CỬA VÀO", x1: 109, x2: 279, y1: 24, y2: 69, levels: 2, bays: 3, color: 0xb8895d, edge: 0x805e40, hex: "#bb8b59", labelY: 2.28, labelW: 2.25 },
+    { id: "ke-3", name: "A2 · Kệ nền trắng (2T)", zone: "KHU A · NỀN TRẮNG", x1: 295, x2: 349, y1: 42, y2: 222, levels: 2, bays: 3, color: 0xe26038, edge: 0x9e3b1c, hex: "#ef805a", labelY: 2.3, labelW: 2.25, isOrange: true },
+    { id: "san-chat-hang", name: "S1 · Sàn chất hàng", zone: "KHU SÀN · CAO 5CM", x1: 265, x2: 354, y1: 448, y2: 696, levels: 1, bays: 1, color: 0x8a9aa6, edge: 0x526370, hex: "#94a3b8", labelY: 1.45, labelW: 2.15, isPlatform: true },
+    { id: "ke-2a", name: "B1 · Dọc trái (9 kệ · 5T)", zone: "KHU B · 9 KỆ × 5 TẦNG", x1: 63, x2: 108, y1: 491, y2: 1056, levels: 5, bays: 9, color: 0x6288a4, edge: 0x365c79, hex: "#527c9a", labelY: 3.68, labelW: 2.35 },
+    { id: "ke-2b", name: "B2 · Giữa trái (5T)", zone: "KHU B · KỆ 5 TẦNG", x1: 165, x2: 210, y1: 751, y2: 960, levels: 5, bays: 4, color: 0x6288a4, edge: 0x365c79, hex: "#527c9a", labelY: 3.68, labelW: 1.9 },
+    { id: "ke-2c", name: "B3 · Giữa phải (5T)", zone: "KHU B · KỆ 5 TẦNG", x1: 239, x2: 284, y1: 751, y2: 960, levels: 5, bays: 4, color: 0x6288a4, edge: 0x365c79, hex: "#527c9a", labelY: 3.68, labelW: 1.9 },
+    { id: "ke-2d", name: "B4 · Dọc phải (5T)", zone: "KHU B · KỆ 5 TẦNG", x1: 313, x2: 357, y1: 751, y2: 1056, levels: 5, bays: 5, color: 0x6288a4, edge: 0x365c79, hex: "#527c9a", labelY: 3.68, labelW: 1.9 },
+    { id: "ke-2e", name: "B5 · Ngang cuối (5T)", zone: "KHU B · KỆ 5 TẦNG", x1: 63, x2: 357, y1: 1056, y2: 1101, levels: 5, bays: 5, color: 0x4f789a, edge: 0x2d4f6b, hex: "#426c92", labelY: 3.72, labelW: 2.15 },
+    { id: "ke-2f", name: "B6 · Ngang đầu B3–B4 (5T)", zone: "KHU B · KỆ 5 TẦNG", x1: 239, x2: 357, y1: 706, y2: 751, levels: 5, bays: 2, color: 0x4f789a, edge: 0x2d4f6b, hex: "#426c92", labelY: 3.72, labelW: 2.25 }
   ];
 
   const CAMERA_PRESETS = {
@@ -34,14 +34,15 @@
   function loadAssignments() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return { items: {}, groups: {} };
+      if (!raw) return { items: {}, groups: {}, removed: {} };
       const parsed = JSON.parse(raw);
       return {
         items: parsed && typeof parsed.items === "object" && parsed.items ? parsed.items : {},
-        groups: parsed && typeof parsed.groups === "object" && parsed.groups ? parsed.groups : {}
+        groups: parsed && typeof parsed.groups === "object" && parsed.groups ? parsed.groups : {},
+        removed: parsed && typeof parsed.removed === "object" && parsed.removed ? parsed.removed : {}
       };
     } catch {
-      return { items: {}, groups: {} };
+      return { items: {}, groups: {}, removed: {} };
     }
   }
 
@@ -80,23 +81,32 @@
     return zoneId;
   }
 
+  function getZoneBays(zoneId) {
+    const z = ALL_ZONES.find((x) => x.id === zoneId);
+    return z && z.bays ? z.bays : 1;
+  }
+
   function normalizeItemAllocations(entry) {
     if (!entry) return [];
     if (typeof entry === "string") {
       const s = parseSlot(entry);
-      return s.zoneId ? [{ zoneId: s.zoneId, level: s.level, qty: null }] : [];
+      return s.zoneId ? [{ zoneId: s.zoneId, bay: 0, level: s.level, qty: null }] : [];
     }
     if (Array.isArray(entry)) {
       return entry
         .map((it) => {
           if (!it || !validZoneId(it.zoneId)) return null;
           const maxL = getZoneLevels(it.zoneId);
+          const maxB = getZoneBays(it.zoneId);
           const lvl = maxL > 0 && Number.isInteger(Number(it.level)) && Number(it.level) >= 1 && Number(it.level) <= maxL
             ? Number(it.level)
             : 0;
+          const bay = maxB > 0 && Number.isInteger(Number(it.bay)) && Number(it.bay) >= 1 && Number(it.bay) <= maxB
+            ? Number(it.bay)
+            : 0;
           const q = it.qty === null || it.qty === "" || it.qty === undefined ? null : Number(it.qty);
           if (q !== null && (!Number.isFinite(q) || q <= 0)) return null;
-          return { zoneId: it.zoneId, level: lvl, qty: q };
+          return { zoneId: it.zoneId, bay, level: lvl, qty: q };
         })
         .filter(Boolean);
     }
@@ -104,7 +114,10 @@
   }
 
   let activeInspectorZone = "";
+  let activeInspectorBay = 0;
   let activeInspectorLevel = 0;
+  let inspectorAddOpen = false;
+  let inspectorAddSelectedCode = "";
 
   let initialized = false;
   let visible = false;
@@ -121,8 +134,11 @@
   let scene, camera, renderer;
   let cargoGroup = null;
   let highlightGroup = null;
+  let cellHoverOutline = null;
+  let cellSelectOutline = null;
   let interactiveMeshes = [];
   let crateMeshes = [];
+  let cellDataMap = new Map();
   let searchIndex = [];
   let highlightedCrate = null;
   let highlightedCode = "";
@@ -390,7 +406,7 @@
           new THREE.MeshBasicMaterial({ visible: false })
         );
         hitMesh.position.set(cx, 0.55, cz);
-        hitMesh.userData = { zoneId: spec.id };
+        hitMesh.userData = { zoneId: spec.id, bay: 1, level: 1, cellSize: [w, 1.0, d] };
         scene.add(hitMesh);
         interactiveMeshes.push(hitMesh);
         return;
@@ -420,43 +436,62 @@
         }
       }
 
-      // 4 trụ thép + chân đế bắt sàn + trụ chia nhịp đều cho kệ dài
-      const longSpan = Math.max(w, d);
-      const spanPositions = longSpan > 7 ? [-0.5, -0.25, 0, 0.25, 0.5] : longSpan > 2.4 ? [-0.5, 0, 0.5] : [-0.5, 0.5];
-      spanPositions.forEach((f) => {
+      // Khung trụ thép chia rõ từng khoang/ô kệ (bays khoang × levels tầng)
+      const numBays = Math.max(1, spec.bays || 1);
+      const bayPost = 0.055;
+      for (let bIdx = 0; bIdx <= numBays; bIdx++) {
+        const f = -0.5 + bIdx / numBays;
+        const pSize = (bIdx === 0 || bIdx === numBays) ? post : bayPost;
         [-1, 1].forEach((side) => {
           const pxPos = isHoriz ? cx + f * (w - post) : cx + side * (w / 2 - post / 2);
           const pzPos = isHoriz ? cz + side * (d / 2 - post / 2) : cz + f * (d - post);
-          addBox(post, height + 0.06, post, pxPos, height / 2 + 0.02, pzPos, postMat);
-          // Bản mã chân đế
-          addBox(post * 1.9, 0.02, post * 1.9, pxPos, 0.01, pzPos, steelMat, false);
+          addBox(pSize, height + 0.06, pSize, pxPos, height / 2 + 0.02, pzPos, postMat);
+          addBox(pSize * 1.8, 0.02, pSize * 1.8, pxPos, 0.01, pzPos, steelMat, false);
         });
-      });
-
-      // Thanh giằng ngang ở 2 đầu hồi kệ
-      [-0.5, 0.5].forEach((endF) => {
-        for (let i = 0; i < spec.levels - 1; i++) {
-          const yMid = bottom + ((top - bottom) * (i + 0.5)) / (spec.levels - 1);
+        // Thanh giằng ngang chia vách từng ô kệ giữa các khoang
+        for (let i = 0; i < spec.levels; i++) {
+          const yBar = bottom + ((top - bottom) * i) / (spec.levels - 1);
           if (isHoriz) {
-            addBox(0.02, 0.03, d - 0.06, cx + endF * (w - post), yMid, cz, postMat, false);
+            addBox(0.022, 0.032, d - 0.06, cx + f * (w - post), yBar + 0.02, cz, postMat, false);
           } else {
-            addBox(w - 0.06, 0.03, 0.02, cx, yMid, cz + endF * (d - post), postMat, false);
+            addBox(w - 0.06, 0.032, 0.022, cx, yBar + 0.02, cz + f * (d - post), postMat, false);
           }
         }
-      });
+      }
 
       // Nhãn nổi
       addLabel(spec.name, cx, spec.labelY, cz, spec.labelW, spec.hex);
 
-      // Hitbox tương tác cho từng kệ
-      const hitMesh = new THREE.Mesh(
-        new THREE.BoxGeometry(w + 0.15, height + 0.3, d + 0.15),
-        new THREE.MeshBasicMaterial({ visible: false })
-      );
-      hitMesh.position.set(cx, height / 2, cz);
-      hitMesh.userData = { zoneId: spec.id };
-      scene.add(hitMesh);
-      interactiveMeshes.push(hitMesh);
+      // Hitbox tương tác cho TỪNG Ô KỆ (bay 1..numBays × level 1..levels)
+      const levelGap = (top - bottom) / (spec.levels - 1);
+      const baySpan = isHoriz ? (w - post) / numBays : (d - post) / numBays;
+      const cellW = isHoriz ? baySpan - 0.04 : w - 0.04;
+      const cellD = isHoriz ? d - 0.04 : baySpan - 0.04;
+      const cellH = Math.max(0.45, levelGap - 0.04);
+
+      for (let lvlIdx = 0; lvlIdx < spec.levels; lvlIdx++) {
+        const shelfY = bottom + levelGap * lvlIdx;
+        const cy = shelfY + cellH / 2 + 0.03;
+        for (let bIdx = 0; bIdx < numBays; bIdx++) {
+          const offset = -0.5 + (bIdx + 0.5) / numBays;
+          const bx = isHoriz ? cx + offset * (w - post) : cx;
+          const bz = isHoriz ? cz : cz + offset * (d - post);
+          const hitMesh = new THREE.Mesh(
+            sharedUnitBoxGeo,
+            new THREE.MeshBasicMaterial({ visible: false })
+          );
+          hitMesh.scale.set(cellW, cellH, cellD);
+          hitMesh.position.set(bx, cy, bz);
+          hitMesh.userData = {
+            zoneId: spec.id,
+            bay: bIdx + 1,
+            level: lvlIdx + 1,
+            cellSize: [cellW, cellH, cellD]
+          };
+          scene.add(hitMesh);
+          interactiveMeshes.push(hitMesh);
+        }
+      }
     });
 
     // Nền màu trắng góc trên bên phải (đã rút ngắn 3 ô về y=439) có gờ nhỏ nhô lên
@@ -505,6 +540,7 @@
     }
     crateMeshes = [];
     searchIndex = [];
+    cellDataMap.clear();
     zoneDataMap.clear();
 
     const rows = latestPayload.stock || [];
@@ -514,6 +550,7 @@
       groups: new Set(),
       rows: [],
       byLevel: new Map(),
+      byCell: new Map(),
       blockedCount: 0,
       units: new Map()
     }));
@@ -544,19 +581,25 @@
       rowsByCode.get(r.code).push(r);
     });
 
-    function pushRowToBucket(targetId, targetLevel, rowObj) {
+    function pushRowToBucket(targetId, targetBay, targetLevel, rowObj, isExplicit = false) {
       const target = bucketById.get(targetId) || buckets[0];
       const g = rowObj.group || "Chưa phân nhóm";
       target.groups.add(g);
-      target.rows.push({ ...rowObj, _assignedLevel: targetLevel });
-      if (!target.byLevel.has(targetLevel)) target.byLevel.set(targetLevel, []);
-      target.byLevel.get(targetLevel).push(rowObj);
+      const entry = { ...rowObj, _assignedBay: targetBay || 0, _assignedLevel: targetLevel || 0, _isExplicit: isExplicit };
+      target.rows.push(entry);
+      if (!target.byLevel.has(entry._assignedLevel)) target.byLevel.set(entry._assignedLevel, []);
+      target.byLevel.get(entry._assignedLevel).push(entry);
+      if (entry._assignedBay > 0 && entry._assignedLevel > 0) {
+        const ck = `${entry._assignedBay}:${entry._assignedLevel}`;
+        if (!target.byCell.has(ck)) target.byCell.set(ck, []);
+        target.byCell.get(ck).push(entry);
+      }
       if (rowObj.blocked && rowObj.blocked > 0) target.blockedCount++;
       const u = rowObj.unit || "—";
       target.units.set(u, (target.units.get(u) || 0) + (rowObj.total || 0));
     }
 
-    // Phân bổ các dòng có mã vật tư (hỗ trợ chia 1 mã ra nhiều kệ/tầng theo SL thực tế)
+    // Phân bổ các dòng có mã vật tư (hỗ trợ chia 1 mã ra nhiều ô kệ/tầng theo SL thực tế)
     rowsByCode.forEach((codeRows, code) => {
       const sample = codeRows[0];
       const g = sample.group || "Chưa phân nhóm";
@@ -566,17 +609,16 @@
 
       const allocs = normalizeItemAllocations(assignments.items[code]);
       if (!allocs.length) {
-        codeRows.forEach((r) => pushRowToBucket(defaultZoneId, defaultLevel, r));
+        if (assignments.removed && assignments.removed[code]) return;
+        codeRows.forEach((r) => pushRowToBucket(defaultZoneId, 0, defaultLevel, r, false));
         return;
       }
 
-      // Nếu chỉ có 1 vị trí không chỉ định số lượng (kiểu cũ) -> đặt toàn bộ mã vào đó
       if (allocs.length === 1 && allocs[0].qty === null) {
-        codeRows.forEach((r) => pushRowToBucket(allocs[0].zoneId, allocs[0].level, r));
+        codeRows.forEach((r) => pushRowToBucket(allocs[0].zoneId, allocs[0].bay, allocs[0].level, r, true));
         return;
       }
 
-      // Chia theo số lượng thực tế
       const actualTotal = codeRows.reduce((s, r) => s + Math.max(0, r.total || 0), 0);
       const totalBlocked = codeRows.reduce((s, r) => s + Math.max(0, r.blocked || 0), 0);
       const batches = [...new Set(codeRows.map((r) => r.batch).filter(Boolean))].join(", ");
@@ -588,22 +630,21 @@
         const take = Number(Math.min(want, remaining).toFixed(4));
         if (take <= 0) return;
         remaining = Number((remaining - take).toFixed(4));
-        pushRowToBucket(al.zoneId, al.level, {
+        pushRowToBucket(al.zoneId, al.bay, al.level, {
           ...sample,
           batch: batches || sample.batch,
           total: take,
           blocked: totalBlocked > 0 && actualTotal > 0 ? Number(((totalBlocked * take) / actualTotal).toFixed(4)) : 0
-        });
+        }, true);
       });
 
-      // Phần tồn thực tế còn dư chưa gán -> đặt về vị trí mặc định của nhóm
-      if (remaining > 0.0001) {
-        pushRowToBucket(defaultZoneId, defaultLevel, {
+      if (remaining > 0.0001 && !(assignments.removed && assignments.removed[code])) {
+        pushRowToBucket(defaultZoneId, 0, defaultLevel, {
           ...sample,
           batch: batches || sample.batch,
           total: remaining,
           blocked: totalBlocked > 0 && actualTotal > 0 ? Number(((totalBlocked * remaining) / actualTotal).toFixed(4)) : 0
-        });
+        }, false);
       }
     });
 
@@ -612,7 +653,7 @@
       const groupSlot = parseSlot(assignments.groups[g]);
       const targetId = groupSlot.zoneId || autoGroupZone.get(g) || allZones[0].id;
       const targetLevel = groupSlot.zoneId ? groupSlot.level : 0;
-      pushRowToBucket(targetId, targetLevel, r);
+      pushRowToBucket(targetId, 0, targetLevel, r, false);
     });
 
     buckets.forEach((b) => { b.groups = [...b.groups]; });
@@ -633,6 +674,7 @@
       const d = ((spec.y2 - spec.y1) * 10.2) / 503;
       // Sàn chất hàng 5cm: xếp kiện hàng thành lưới 2 cột ngay trên mặt sàn
       if (spec.isPlatform) {
+        cellDataMap.set(`${spec.id}|1|1`, b.rows);
         const mats = ensureCrateMaterials();
         const palletMat = new THREE.MeshStandardMaterial({ color: 0x8a6942, roughness: 0.88 });
         const cols = 2;
@@ -694,47 +736,49 @@
       const height = spec.levels === 2 ? 1.75 : 3.25;
       const bottom = 0.22;
       const levelGap = (height - bottom) / (spec.levels - 1);
-      const slotsPerLevel = isHorizontal ? Math.max(3, Math.floor(w / 0.72)) : Math.max(3, Math.floor(d / 0.72));
+      const slotsPerLevel = Math.max(1, spec.bays || 3);
 
-      // Chia dòng vào đúng từng tầng thực tế (giữ danh sách vật tư của từng tầng để gán vào từng thùng hàng)
-      const unassigned = b.byLevel.get(0) || [];
-      const levelRows = Array.from({ length: spec.levels }, () => []);
+      // Chia chính xác từng ô (bay × level) để bấm vào ô nào hiện đúng vật tư ô đó
+      const cellGrid = Array.from({ length: spec.levels }, () =>
+        Array.from({ length: slotsPerLevel }, () => [])
+      );
+      let autoCursor = 0;
 
-      for (let lvl = 1; lvl <= spec.levels; lvl++) {
-        const list = b.byLevel.get(lvl) || [];
-        list.forEach((r) => levelRows[lvl - 1].push(r));
-      }
-      unassigned.forEach((r, idx) => {
-        levelRows[idx % spec.levels].push(r);
+      b.rows.forEach((r) => {
+        const lIdx = r._assignedLevel >= 1 && r._assignedLevel <= spec.levels ? r._assignedLevel - 1 : -1;
+        const bIdx = r._assignedBay >= 1 && r._assignedBay <= slotsPerLevel ? r._assignedBay - 1 : -1;
+        if (lIdx >= 0 && bIdx >= 0) {
+          cellGrid[lIdx][bIdx].push(r);
+        } else if (lIdx >= 0) {
+          const pickBay = autoCursor % slotsPerLevel;
+          autoCursor++;
+          cellGrid[lIdx][pickBay].push(r);
+        } else {
+          const totalCells = spec.levels * slotsPerLevel;
+          const slot = autoCursor % totalCells;
+          autoCursor++;
+          cellGrid[Math.floor(slot / slotsPerLevel)][slot % slotsPerLevel].push(r);
+        }
       });
-
-      const levelCounts = levelRows.map((arr) => arr.length);
-      const levelBlocked = levelRows.map((arr) => arr.some((x) => x.blocked > 0));
-      const maxLvlCount = Math.max(...levelCounts, 1);
 
       const mats = ensureCrateMaterials();
       const palletMat = new THREE.MeshStandardMaterial({ color: 0x8a6942, roughness: 0.88 });
       const mobile = isMobileDevice();
+      const maxCellCount = Math.max(1, ...cellGrid.flat().map((arr) => arr.length));
 
       for (let lvlIdx = 0; lvlIdx < spec.levels; lvlIdx++) {
-        const rowsInLvl = levelRows[lvlIdx];
-        const cnt = rowsInLvl.length;
-        if (!cnt) continue;
-        const lvlDensity = Math.min(1, Math.max(0.25, cnt / maxLvlCount));
-        const boxCount = Math.max(1, Math.round(lvlDensity * slotsPerLevel));
         const shelfY = bottom + levelGap * lvlIdx;
-        const baseColor = levelBlocked[lvlIdx] ? 0xe88b45 : (spec.levels === 2 ? 0xd9a875 : 0x7ba7c7);
+        for (let sIdx = 0; sIdx < slotsPerLevel; sIdx++) {
+          const itemsInCell = cellGrid[lvlIdx][sIdx];
+          const cellKey = `${spec.id}|${sIdx + 1}|${lvlIdx + 1}`;
+          cellDataMap.set(cellKey, itemsInCell);
+          if (!itemsInCell.length) continue;
 
-        // Phân bổ các dòng vật tư vào từng thùng hàng trên tầng này
-        const crateBuckets = Array.from({ length: boxCount }, () => []);
-        rowsInLvl.forEach((r, rIdx) => {
-          crateBuckets[rIdx % boxCount].push(r);
-        });
-
-        for (let sIdx = 0; sIdx < boxCount; sIdx++) {
+          const cellHasBlk = itemsInCell.some((x) => x.blocked > 0);
+          const cellDensity = Math.min(1, Math.max(0.25, itemsInCell.length / maxCellCount));
           const boxH = Math.min(levelGap * 0.56, 0.28 + ((lvlIdx * 7 + sIdx * 13) % 5) * 0.028);
-          const bw = isHorizontal ? (w - 0.28) / slotsPerLevel - 0.08 : w * 0.66;
-          const bd = isHorizontal ? d * 0.66 : (d - 0.28) / slotsPerLevel - 0.08;
+          const bw = isHorizontal ? (w - 0.28) / slotsPerLevel - 0.1 : w * 0.66;
+          const bd = isHorizontal ? d * 0.66 : (d - 0.28) / slotsPerLevel - 0.1;
           const bx = isHorizontal
             ? cx - (w - 0.28) / 2 + ((sIdx + 0.5) * (w - 0.28)) / slotsPerLevel
             : cx;
@@ -742,13 +786,11 @@
             ? cz
             : cz - (d - 0.28) / 2 + ((sIdx + 0.5) * (d - 0.28)) / slotsPerLevel;
 
-          // Tấm pallet gỗ mỏng bên dưới kiện hàng
           const pw = Math.max(0.2, bw + 0.04);
           const pd = Math.max(0.2, bd + 0.04);
           addBox(pw, 0.032, pd, bx, shelfY + 0.044, bz, palletMat, false, cargoGroup);
 
-          // Dùng chung material đã cache để tăng FPS mạnh trên mobile
-          const origMat = levelBlocked[lvlIdx]
+          const origMat = cellHasBlk
             ? mats.alert
             : ((lvlIdx + sIdx) % 4 === 0 ? mats.blueBin : ((lvlIdx + sIdx) % 2 === 0 ? mats.kraft : mats.darkKraft));
           const crateW = Math.max(0.18, bw);
@@ -756,20 +798,20 @@
           const crate = addBox(crateW, boxH, crateD, bx, shelfY + 0.06 + boxH / 2, bz, origMat, !mobile, cargoGroup);
           crate.rotation.y = (((lvlIdx * 3 + sIdx) % 5) - 2) * 0.025;
           crate.userData = {
-            baseColor,
-            density: lvlDensity,
-            hasBlocked: levelBlocked[lvlIdx],
+            baseColor: 0xb88a58,
+            density: cellDensity,
+            hasBlocked: cellHasBlk,
             origMat,
             zoneId: spec.id,
             zoneName: spec.name,
+            bay: sIdx + 1,
             level: lvlIdx + 1,
             size: [crateW, boxH, crateD],
-            items: crateBuckets[sIdx]
+            items: itemsInCell
           };
           crateMeshes.push(crate);
 
-          // Lưu vào chỉ mục tìm kiếm nhanh theo từng mã/lô
-          crateBuckets[sIdx].forEach((r) => {
+          itemsInCell.forEach((r) => {
             searchIndex.push({
               code: r.code || "",
               name: r.name || "",
@@ -778,6 +820,7 @@
               unit: r.unit || "",
               zoneId: spec.id,
               zoneName: spec.name,
+              bay: sIdx + 1,
               level: lvlIdx + 1,
               crate
             });
@@ -789,7 +832,7 @@
     applyXrayStyle();
     updateTelemetry(rows.length);
     if (activeInspectorZone && inspectorEl && !inspectorEl.hidden) {
-      openInspector(activeInspectorZone, activeInspectorLevel);
+      openInspector(activeInspectorZone, activeInspectorLevel, "", activeInspectorBay);
     }
   }
 
@@ -860,7 +903,7 @@
     camState.desiredSpherical.radius = 5.4;
     camState.desiredSpherical.phi = 1.05;
 
-    openInspector(entry.zoneId, entry.level, entry.code);
+    openInspector(entry.zoneId, entry.level, entry.code, entry.bay || 0);
   }
 
   function normalizeText(str) {
@@ -907,7 +950,7 @@
             <strong>${escapeHtml(m.code || "—")}${m.total !== null ? ` · ${numFmt.format(m.total)} ${escapeHtml(m.unit)}` : ""}</strong>
             <small>${escapeHtml(m.name || "Chưa có tên")}${m.batch ? " · Lô " + escapeHtml(m.batch) : ""}</small>
           </div>
-          <span class="hud3d-search-loc">${escapeHtml(m.zoneName.split("·")[0].trim())}${m.zoneName.startsWith("S1") ? "" : " · T" + m.level}</span>
+          <span class="hud3d-search-loc">${escapeHtml(m.zoneName.split("·")[0].trim())}${m.zoneName.startsWith("S1") ? "" : (m.bay ? " · Ô" + m.bay : "") + " · T" + m.level}</span>
         </button>
       `).join("");
       searchResultsEl._matches = matches;
@@ -927,31 +970,81 @@
     `;
   }
 
-  function openInspector(zoneId, levelFilter = 0, focusCode = "") {
+  function getStockRemainingByCode(code) {
+    const matched = (latestPayload.stock || []).filter((x) => x.code === code);
+    const actualTotal = Number(matched.reduce((s, x) => s + Math.max(0, x.total || 0), 0).toFixed(4));
+    const unit = (matched.find((x) => x.unit) || {}).unit || "";
+    const allocs = normalizeItemAllocations(assignments.items[code]);
+    const used = Number(allocs.reduce((s, a) => s + (a.qty === null ? actualTotal : a.qty), 0).toFixed(4));
+    const remain = Math.max(0, Number((actualTotal - used).toFixed(4)));
+    return { actualTotal, used, remain, unit };
+  }
+
+  function showCellOutline(outlineObj, hitMesh) {
+    if (!outlineObj) return;
+    if (!hitMesh) {
+      outlineObj.visible = false;
+      return;
+    }
+    const [cw, ch, cd] = hitMesh.userData.cellSize || [1, 1, 1];
+    outlineObj.scale.set(cw + 0.04, ch + 0.04, cd + 0.04);
+    outlineObj.position.copy(hitMesh.position);
+    outlineObj.visible = true;
+  }
+
+  function highlightSelectedCellMesh(zoneId, bay, level) {
+    const match = interactiveMeshes.find(
+      (m) => m.userData.zoneId === zoneId && m.userData.bay === bay && m.userData.level === level
+    );
+    showCellOutline(cellSelectOutline, match || null);
+  }
+
+  function openInspector(zoneId, levelFilter = 0, focusCode = "", bayFilter = 0) {
     const info = zoneDataMap.get(zoneId);
     if (!info || !inspectorEl) return;
 
+    const changedCell = activeInspectorZone !== zoneId || activeInspectorBay !== bayFilter || activeInspectorLevel !== levelFilter;
+    if (changedCell) {
+      inspectorAddOpen = false;
+      inspectorAddSelectedCode = "";
+    }
+
     activeInspectorZone = zoneId;
     const maxLevels = info.spec.levels || 0;
+    const maxBays = info.spec.bays || 1;
     activeInspectorLevel = levelFilter >= 1 && levelFilter <= maxLevels ? levelFilter : 0;
+    activeInspectorBay = bayFilter >= 1 && bayFilter <= maxBays ? bayFilter : 0;
+
+    if (activeInspectorBay > 0 && activeInspectorLevel > 0) {
+      highlightSelectedCellMesh(zoneId, activeInspectorBay, activeInspectorLevel);
+    } else {
+      showCellOutline(cellSelectOutline, null);
+    }
+
+    const isCellView = activeInspectorBay > 0 && activeInspectorLevel > 0;
+    const shortCode = info.spec.name.split("·")[0].trim();
 
     inspectorZoneEl.textContent = info.spec.zone;
     inspectorZoneEl.style.color = info.spec.hex;
-    inspectorTitleEl.textContent = activeInspectorLevel
-      ? `${info.spec.name} · Tầng ${activeInspectorLevel}`
-      : info.spec.name;
+    inspectorTitleEl.textContent = isCellView
+      ? (info.spec.isPlatform ? info.spec.name : `${shortCode} · Ô ${activeInspectorBay} · Tầng ${activeInspectorLevel}`)
+      : (activeInspectorLevel ? `${info.spec.name} · Tầng ${activeInspectorLevel}` : info.spec.name);
 
-    const scopedRows = activeInspectorLevel
-      ? info.rows.filter((r) => r._assignedLevel === activeInspectorLevel || (r._assignedLevel === 0 && focusCode && r.code === focusCode))
-      : info.rows;
+    let scopedRows = info.rows;
+    if (isCellView) {
+      scopedRows = cellDataMap.get(`${zoneId}|${activeInspectorBay}|${activeInspectorLevel}`) || [];
+    } else if (activeInspectorLevel) {
+      scopedRows = info.rows.filter((r) => r._assignedLevel === activeInspectorLevel || (r._assignedLevel === 0 && focusCode && r.code === focusCode));
+    }
 
-    const levelTabsHtml = maxLevels > 1 ? `
+    const modeTabsHtml = (maxLevels > 1 || maxBays > 1) ? `
       <div class="hud-level-tabs">
-        <button type="button" class="hud-level-tab ${activeInspectorLevel === 0 ? "is-active" : ""}" data-3d-level="0">Tất cả (${info.rows.length})</button>
+        ${isCellView ? `<button type="button" class="hud-level-tab is-active" data-3d-cell-mode="cell">Ô ${activeInspectorBay} · T${activeInspectorLevel} (${scopedRows.length})</button>` : ""}
+        <button type="button" class="hud-level-tab ${!isCellView && activeInspectorLevel === 0 ? "is-active" : ""}" data-3d-level="0">Cả kệ (${info.rows.length})</button>
         ${Array.from({ length: maxLevels }, (_, idx) => {
           const lvl = idx + 1;
-          const cnt = (info.byLevel.get(lvl) || []).length;
-          return `<button type="button" class="hud-level-tab ${activeInspectorLevel === lvl ? "is-active" : ""}" data-3d-level="${lvl}">Tầng ${lvl} (${cnt})</button>`;
+          const cnt = info.rows.filter((r) => r._assignedLevel === lvl).length;
+          return `<button type="button" class="hud-level-tab ${!isCellView && activeInspectorLevel === lvl ? "is-active" : ""}" data-3d-level="${lvl}">T${lvl} (${cnt})</button>`;
         }).join("")}
       </div>
     ` : "";
@@ -974,29 +1067,151 @@
         const bHit = activeCode && b.code === activeCode ? 1 : 0;
         return bHit - aHit || (b.total || 0) - (a.total || 0);
       })
-      .slice(0, 14)
+      .slice(0, 20)
       .map((r) => `
         <div class="hud-item-row ${activeCode && r.code === activeCode ? "is-found" : ""}">
-          <div>
-            <strong>${escapeHtml(r.code || "—")}${r._assignedLevel ? ` · Tầng ${r._assignedLevel}` : ""}</strong>
+          <div style="min-width:0;flex:1">
+            <strong>${escapeHtml(r.code || "—")}${!isCellView && r._assignedBay ? ` · Ô${r._assignedBay}` : ""}${!isCellView && r._assignedLevel ? ` · T${r._assignedLevel}` : ""}</strong>
             <small>${escapeHtml(r.name || "Chưa có tên")} · Lô ${escapeHtml(r.batch || "—")}</small>
           </div>
-          <span>${numFmt.format(r.total || 0)} ${escapeHtml(r.unit || "")}</span>
+          <div class="hud-item-right">
+            <span>${numFmt.format(r.total || 0)} ${escapeHtml(r.unit || "")}</span>
+            ${r.code ? `<button type="button" class="hud-item-remove" data-3d-remove-code="${escapeHtml(r.code)}" data-3d-remove-explicit="${r._isExplicit ? "1" : "0"}" data-3d-remove-bay="${r._assignedBay || 0}" data-3d-remove-level="${r._assignedLevel || 0}" title="Xóa vật tư khỏi kệ">✕</button>` : ""}
+          </div>
         </div>
       `).join("");
 
+    // Form "+ Thêm vật tư vào ô này" ngay trong Inspector
+    const targetBay = activeInspectorBay || 1;
+    const targetLvl = activeInspectorLevel || 1;
+    const addBoxHtml = inspectorAddOpen ? `
+      <div class="hud-add-box">
+        <div class="hud-add-head">
+          <strong>Thêm vật tư vào ${info.spec.isPlatform ? shortCode : `${shortCode} · Ô ${targetBay} · Tầng ${targetLvl}`}</strong>
+          <button type="button" id="hud3dCancelAdd">✕</button>
+        </div>
+        <input type="text" id="hud3dAddSearch" placeholder="Gõ mã hoặc tên vật tư..." autocomplete="off" />
+        <div id="hud3dAddSuggest" class="hud-add-suggest"></div>
+        <div id="hud3dAddSelected" class="hud-add-selected" hidden>
+          <div class="hud-add-sel-info" id="hud3dAddSelInfo"></div>
+          <div class="hud-add-qty-row">
+            <input type="number" id="hud3dAddQty" min="0" step="any" placeholder="Số lượng" />
+            <span id="hud3dAddUnit"></span>
+            <button type="button" id="hud3dConfirmAdd" class="hud-add-save">✓ Lưu</button>
+          </div>
+        </div>
+      </div>
+    ` : `
+      <div class="hud-action-row">
+        <button type="button" class="hud-add-trigger" id="hud3dOpenAdd">+ Thêm vật tư vào ${info.spec.isPlatform ? shortCode : (isCellView ? `Ô ${activeInspectorBay} · T${activeInspectorLevel}` : "kệ này")}</button>
+        ${scopedRows.length ? `<button type="button" class="hud-clear-btn" id="hud3dClearScope" title="Xóa toàn bộ vật tư khỏi ${isCellView ? "ô này" : "kệ này"}">🗑 Xóa hết</button>` : ""}
+      </div>
+    `;
+
     const primaryGroup = info.groups[0] || "";
     inspectorBodyEl.innerHTML = `
-      ${levelTabsHtml}
+      ${modeTabsHtml}
+      ${addBoxHtml}
       <div class="hud-chips">
         <span class="hud-chip"><strong>${numFmt.format(scopedRows.length)}</strong> dòng tồn</span>
         ${unitChips}
       </div>
-      <div class="hud-section-label">${activeInspectorLevel ? `VẬT TƯ TẠI TẦNG ${activeInspectorLevel}` : "TOP VẬT TƯ TRÊN KỆ"}</div>
-      <div class="hud-item-list">${topItems || '<p class="hud-empty">Chưa có vật tư nào được gán vào tầng này. Bấm "⚙ Gán kệ vật tư" để sắp xếp.</p>'}</div>
+      <div class="hud-section-label">${isCellView ? `VẬT TƯ TRONG Ô ${activeInspectorBay} · TẦNG ${activeInspectorLevel}` : "VẬT TƯ TRÊN KỆ"}</div>
+      <div class="hud-item-list">${topItems || '<p class="hud-empty">Ô này hiện chưa có vật tư. Bấm nút "+ Thêm vật tư" ở trên để đưa hàng vào ô.</p>'}</div>
       ${primaryGroup ? `<a href="#stock" class="hud-jump-btn" data-3d-jump-group="${escapeHtml(primaryGroup)}">Mở danh sách tồn nhóm này →</a>` : ""}
     `;
     inspectorEl.hidden = false;
+
+    if (inspectorAddOpen) {
+      const inp = document.getElementById("hud3dAddSearch");
+      if (inp) {
+        inp.focus();
+        renderInspectorAddSuggest("");
+      }
+    }
+  }
+
+  function renderInspectorAddSuggest(query) {
+    const listEl = document.getElementById("hud3dAddSuggest");
+    if (!listEl) return;
+    const q = normalizeText(query);
+    const seen = new Set();
+    const candidates = [];
+    for (const r of latestPayload.stock || []) {
+      if (!r.code || seen.has(r.code)) continue;
+      seen.add(r.code);
+      if (q && !normalizeText(r.code).includes(q) && !normalizeText(r.name).includes(q)) continue;
+      const st = getStockRemainingByCode(r.code);
+      if (st.actualTotal <= 0) continue;
+      candidates.push({ code: r.code, name: r.name, ...st });
+      if (candidates.length >= 12) break;
+    }
+    if (!candidates.length) {
+      listEl.innerHTML = '<div class="hud-add-empty">Không tìm thấy mã vật tư phù hợp.</div>';
+      return;
+    }
+    listEl.innerHTML = candidates.map((c) => `
+      <button type="button" class="hud-add-opt" data-add-pick="${escapeHtml(c.code)}">
+        <div><strong>${escapeHtml(c.code)}</strong><small>${escapeHtml(c.name || "Chưa có tên")}</small></div>
+        <span>Còn ${numFmt.format(c.remain)}/${numFmt.format(c.actualTotal)} ${escapeHtml(c.unit)}</span>
+      </button>
+    `).join("");
+  }
+
+  function pickInspectorAddMaterial(code) {
+    inspectorAddSelectedCode = code;
+    const sample = (latestPayload.stock || []).find((x) => x.code === code);
+    const st = getStockRemainingByCode(code);
+    const selBox = document.getElementById("hud3dAddSelected");
+    const infoEl = document.getElementById("hud3dAddSelInfo");
+    const qtyEl = document.getElementById("hud3dAddQty");
+    const unitEl = document.getElementById("hud3dAddUnit");
+    const sugEl = document.getElementById("hud3dAddSuggest");
+    if (!selBox || !qtyEl) return;
+    infoEl.innerHTML = `<strong>${escapeHtml(code)}</strong> · ${escapeHtml(sample?.name || "")} <small>(Còn lại: ${numFmt.format(st.remain)} ${escapeHtml(st.unit)})</small>`;
+    qtyEl.max = st.remain;
+    qtyEl.value = st.remain > 0 ? st.remain : 0;
+    if (unitEl) unitEl.textContent = st.unit;
+    selBox.hidden = false;
+    if (sugEl) sugEl.innerHTML = "";
+    qtyEl.focus();
+  }
+
+  function commitInspectorAddMaterial() {
+    if (!inspectorAddSelectedCode || !activeInspectorZone) return;
+    const qtyEl = document.getElementById("hud3dAddQty");
+    const st = getStockRemainingByCode(inspectorAddSelectedCode);
+    let qty = Number(qtyEl && qtyEl.value);
+    if (!Number.isFinite(qty) || qty <= 0) {
+      alert("Vui lòng nhập số lượng lớn hơn 0.");
+      return;
+    }
+    if (qty > st.remain) qty = st.remain;
+    if (qty <= 0) {
+      alert("Mã vật tư này đã được phân bổ hết số lượng tồn thực tế.");
+      return;
+    }
+
+    const targetBay = activeInspectorBay || 1;
+    const targetLvl = activeInspectorLevel || 1;
+    const current = normalizeItemAllocations(assignments.items[inspectorAddSelectedCode]).map((a) => ({
+      ...a,
+      qty: a.qty === null ? st.actualTotal : a.qty
+    }));
+
+    const existing = current.find((a) => a.zoneId === activeInspectorZone && a.bay === targetBay && a.level === targetLvl);
+    if (existing) {
+      existing.qty = Number((existing.qty + qty).toFixed(4));
+    } else {
+      current.push({ zoneId: activeInspectorZone, bay: targetBay, level: targetLvl, qty });
+    }
+
+    assignments.items[inspectorAddSelectedCode] = current;
+    if (assignments.removed) delete assignments.removed[inspectorAddSelectedCode];
+    saveAssignments();
+    inspectorAddOpen = false;
+    inspectorAddSelectedCode = "";
+    rebuildCargoOnShelves();
   }
 
   function bindEvents() {
@@ -1048,7 +1263,8 @@
         raycaster.setFromCamera(mouse, camera);
         const hits = raycaster.intersectObjects(interactiveMeshes, false);
         if (hits.length) {
-          openInspector(hits[0].object.userData.zoneId);
+          const ud = hits[0].object.userData;
+          openInspector(ud.zoneId, ud.level || 0, "", ud.bay || 0);
         }
       }
       if (activePointers.size < 2) pinchStartDist = 0;
@@ -1118,15 +1334,22 @@
       raycaster.setFromCamera(mouse, camera);
       const hits = raycaster.intersectObjects(interactiveMeshes, false);
       if (hits.length) {
-        const info = zoneDataMap.get(hits[0].object.userData.zoneId);
+        const hitMesh = hits[0].object;
+        const ud = hitMesh.userData;
+        const info = zoneDataMap.get(ud.zoneId);
+        const cellItems = cellDataMap.get(`${ud.zoneId}|${ud.bay}|${ud.level}`) || [];
+        showCellOutline(cellHoverOutline, hitMesh);
         dom.style.cursor = "pointer";
         if (tooltipEl && info) {
-          tooltipEl.innerHTML = `<strong>${escapeHtml(info.spec.name)}</strong><span>${numFmt.format(info.rows.length)} dòng tồn${info.blockedCount ? " · " + info.blockedCount + " block" : ""} · Bấm để xem</span>`;
-          tooltipEl.style.left = Math.min(rect.width - 210, e.clientX - rect.left + 14) + "px";
+          const shortCode = info.spec.name.split("·")[0].trim();
+          const title = info.spec.isPlatform ? info.spec.name : `${shortCode} · Ô ${ud.bay} · Tầng ${ud.level}`;
+          tooltipEl.innerHTML = `<strong>${escapeHtml(title)}</strong><span>${numFmt.format(cellItems.length)} vật tư trong ô · Bấm để xem / thêm</span>`;
+          tooltipEl.style.left = Math.min(rect.width - 220, e.clientX - rect.left + 14) + "px";
           tooltipEl.style.top = Math.max(60, e.clientY - rect.top - 10) + "px";
           tooltipEl.hidden = false;
         }
       } else {
+        showCellOutline(cellHoverOutline, null);
         dom.style.cursor = "grab";
         if (tooltipEl) tooltipEl.hidden = true;
       }
@@ -1169,7 +1392,12 @@
     }
 
     const closeBtn = document.getElementById("btn3dCloseInspector");
-    if (closeBtn) closeBtn.addEventListener("click", () => { inspectorEl.hidden = true; });
+    if (closeBtn) {
+      closeBtn.addEventListener("click", () => {
+        inspectorEl.hidden = true;
+        showCellOutline(cellSelectOutline, null);
+      });
+    }
 
     // Tìm kiếm & focus thùng hàng trên 3D
     if (searchInputEl) {
@@ -1213,10 +1441,87 @@
     });
 
     if (inspectorBodyEl) {
+      inspectorBodyEl.addEventListener("input", (e) => {
+        if (e.target && e.target.id === "hud3dAddSearch") {
+          renderInspectorAddSuggest(e.target.value);
+        }
+      });
       inspectorBodyEl.addEventListener("click", (e) => {
+        if (e.target.closest("#hud3dOpenAdd")) {
+          inspectorAddOpen = true;
+          inspectorAddSelectedCode = "";
+          openInspector(activeInspectorZone, activeInspectorLevel, "", activeInspectorBay);
+          return;
+        }
+        if (e.target.closest("#hud3dCancelAdd")) {
+          inspectorAddOpen = false;
+          inspectorAddSelectedCode = "";
+          openInspector(activeInspectorZone, activeInspectorLevel, "", activeInspectorBay);
+          return;
+        }
+        const pickBtn = e.target.closest("[data-add-pick]");
+        if (pickBtn) {
+          pickInspectorAddMaterial(pickBtn.dataset.addPick);
+          return;
+        }
+        if (e.target.closest("#hud3dConfirmAdd")) {
+          commitInspectorAddMaterial();
+          return;
+        }
+        const remBtn = e.target.closest("[data-3d-remove-code]");
+        if (remBtn && activeInspectorZone) {
+          const code = remBtn.dataset["3dRemoveCode"];
+          const isExp = remBtn.dataset["3dRemoveExplicit"] === "1";
+          const rBay = Number(remBtn.dataset["3dRemoveBay"]) || 0;
+          const rLvl = Number(remBtn.dataset["3dRemoveLevel"]) || 0;
+          if (!assignments.removed) assignments.removed = {};
+          if (isExp) {
+            const current = normalizeItemAllocations(assignments.items[code]).filter(
+              (a) => !(a.zoneId === activeInspectorZone && a.bay === rBay && a.level === rLvl)
+            );
+            if (current.length) assignments.items[code] = current;
+            else {
+              delete assignments.items[code];
+              assignments.removed[code] = true;
+            }
+          } else {
+            assignments.removed[code] = true;
+          }
+          saveAssignments();
+          rebuildCargoOnShelves();
+          return;
+        }
+        if (e.target.closest("#hud3dClearScope") && activeInspectorZone) {
+          const isCell = activeInspectorBay > 0 && activeInspectorLevel > 0;
+          const label = isCell ? `Ô ${activeInspectorBay} · Tầng ${activeInspectorLevel}` : "kệ này";
+          if (!confirm(`Xóa toàn bộ vật tư đang hiển thị khỏi ${label}? (Dữ liệu Google Sheets không bị ảnh hưởng, bạn có thể thêm lại bất cứ lúc nào)`)) return;
+          const info = zoneDataMap.get(activeInspectorZone);
+          const list = isCell
+            ? (cellDataMap.get(`${activeInspectorZone}|${activeInspectorBay}|${activeInspectorLevel}`) || [])
+            : (info ? (activeInspectorLevel ? info.rows.filter((r) => r._assignedLevel === activeInspectorLevel) : info.rows) : []);
+          if (!assignments.removed) assignments.removed = {};
+          list.forEach((r) => {
+            if (!r.code) return;
+            if (r._isExplicit) {
+              const current = normalizeItemAllocations(assignments.items[r.code]).filter(
+                (a) => !(a.zoneId === activeInspectorZone && (!isCell || (a.bay === activeInspectorBay && a.level === activeInspectorLevel)))
+              );
+              if (current.length) assignments.items[r.code] = current;
+              else {
+                delete assignments.items[r.code];
+                assignments.removed[r.code] = true;
+              }
+            } else {
+              assignments.removed[r.code] = true;
+            }
+          });
+          saveAssignments();
+          rebuildCargoOnShelves();
+          return;
+        }
         const lvlBtn = e.target.closest("[data-3d-level]");
         if (lvlBtn && activeInspectorZone) {
-          openInspector(activeInspectorZone, Number(lvlBtn.dataset["3dLevel"]) || 0);
+          openInspector(activeInspectorZone, Number(lvlBtn.dataset["3dLevel"]) || 0, "", 0);
           return;
         }
         const jump = e.target.closest("[data-3d-jump-group]");
@@ -1334,6 +1639,15 @@
     highlightGroup = new THREE.Group();
     scene.add(highlightGroup);
 
+    const unitEdges = new THREE.EdgesGeometry(sharedUnitBoxGeo);
+    cellHoverOutline = new THREE.LineSegments(unitEdges, new THREE.LineBasicMaterial({ color: 0x38bdf8 }));
+    cellHoverOutline.visible = false;
+    scene.add(cellHoverOutline);
+
+    cellSelectOutline = new THREE.LineSegments(unitEdges, new THREE.LineBasicMaterial({ color: 0xfacc15 }));
+    cellSelectOutline.visible = false;
+    scene.add(cellSelectOutline);
+
     bindEvents();
     setCameraPreset("iso");
     initialized = true;
@@ -1380,7 +1694,7 @@
       if (initialized) rebuildCargoOnShelves();
     },
     resetAssignments() {
-      assignments = { items: {}, groups: {} };
+      assignments = { items: {}, groups: {}, removed: {} };
       saveAssignments();
       if (initialized) rebuildCargoOnShelves();
     },
