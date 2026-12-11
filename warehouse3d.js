@@ -28,8 +28,12 @@
 
   const numFmt = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 2 });
 
+  // Link Apps Script Web App đồng bộ vị trí kệ 3D giữa mọi máy tính & điện thoại
+  const CLOUD_SYNC_URL = "https://script.google.com/macros/s/AKfycbz45ey4LLfA-cvKGuyX2faD1QijdAENviFtrtskhJNQEdl-WQsunugjpIWMcGYIoEU/exec";
   const STORAGE_KEY = "vtp-shelf-assignments-v1";
   const ALL_ZONES = [...SHELF_SPECS];
+  let cloudSyncTimer = null;
+  let cloudStatusText = "";
 
   function loadAssignments() {
     try {
@@ -50,6 +54,60 @@
 
   function saveAssignments() {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(assignments)); } catch {}
+    if (!CLOUD_SYNC_URL) return;
+    cloudStatusText = "☁ Đang lưu lên Google Sheets...";
+    updateTelemetry((latestPayload.stock || []).length);
+    clearTimeout(cloudSyncTimer);
+    cloudSyncTimer = setTimeout(() => {
+      fetch(CLOUD_SYNC_URL, {
+        method: "POST",
+        body: JSON.stringify(assignments)
+      })
+        .then(() => {
+          cloudStatusText = "☁ Đã đồng bộ Google Sheets";
+          updateTelemetry((latestPayload.stock || []).length);
+        })
+        .catch(() => {
+          cloudStatusText = "⚠ Chưa đồng bộ được Cloud (đã lưu máy này)";
+          updateTelemetry((latestPayload.stock || []).length);
+        });
+    }, 500);
+  }
+
+  function hasAnyAssignment(obj) {
+    if (!obj) return false;
+    return Object.keys(obj.items || {}).length > 0 ||
+      Object.keys(obj.groups || {}).length > 0 ||
+      Object.keys(obj.removed || {}).length > 0;
+  }
+
+  function loadCloudAssignments() {
+    if (!CLOUD_SYNC_URL) return;
+    cloudStatusText = "☁ Đang tải vị trí từ Google Sheets...";
+    fetch(CLOUD_SYNC_URL)
+      .then((res) => res.json())
+      .then((data) => {
+        if (data && typeof data === "object") {
+          const cloudData = {
+            items: data.items && typeof data.items === "object" ? data.items : {},
+            groups: data.groups && typeof data.groups === "object" ? data.groups : {},
+            removed: data.removed && typeof data.removed === "object" ? data.removed : {}
+          };
+          // Nếu Google Sheets đang trống mà máy này đã có vị trí xếp sẵn -> tự đẩy lên Cloud
+          if (!hasAnyAssignment(cloudData) && hasAnyAssignment(assignments)) {
+            saveAssignments();
+            return;
+          }
+          assignments = cloudData;
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(assignments)); } catch {}
+          cloudStatusText = "☁ Đã đồng bộ Google Sheets";
+          if (initialized) rebuildCargoOnShelves();
+        }
+      })
+      .catch(() => {
+        cloudStatusText = "⚠ Dùng dữ liệu cục bộ (lỗi kết nối Cloud)";
+        updateTelemetry((latestPayload.stock || []).length);
+      });
   }
 
   function validZoneId(id) {
@@ -967,6 +1025,7 @@
       <span><b>${numFmt.format(totalRows)}</b> dòng tồn ZMM07</span>
       <span><b>${numFmt.format(blockedCount)}</b> dòng Block</span>
       <span><b>${numFmt.format(moves)}</b> giao dịch MB51</span>
+      ${cloudStatusText ? `<span>${escapeHtml(cloudStatusText)}</span>` : ""}
     `;
   }
 
@@ -1652,6 +1711,7 @@
     setCameraPreset("iso");
     initialized = true;
     rebuildCargoOnShelves();
+    loadCloudAssignments();
   }
 
   window.Warehouse3D = {
