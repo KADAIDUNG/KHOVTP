@@ -15,7 +15,7 @@
     { id: "ke-2b", name: "B2 · Giữa trái (5T)", zone: "KHU B · KỆ 5 TẦNG", x1: 165, x2: 210, y1: 751, y2: 960, levels: 5, bays: 4, color: 0x6288a4, edge: 0x365c79, hex: "#527c9a", labelY: 3.68, labelW: 1.9 },
     { id: "ke-2c", name: "B3 · Giữa phải (5T)", zone: "KHU B · KỆ 5 TẦNG", x1: 239, x2: 284, y1: 751, y2: 960, levels: 5, bays: 4, color: 0x6288a4, edge: 0x365c79, hex: "#527c9a", labelY: 3.68, labelW: 1.9 },
     { id: "ke-2d", name: "B4 · Dọc phải (5T)", zone: "KHU B · KỆ 5 TẦNG", x1: 313, x2: 357, y1: 751, y2: 1056, levels: 5, bays: 5, color: 0x6288a4, edge: 0x365c79, hex: "#527c9a", labelY: 3.68, labelW: 1.9 },
-    { id: "ke-2e", name: "B5 · Ngang cuối (5T)", zone: "KHU B · KỆ 5 TẦNG", x1: 63, x2: 357, y1: 1056, y2: 1101, levels: 5, bays: 5, color: 0x4f789a, edge: 0x2d4f6b, hex: "#426c92", labelY: 3.72, labelW: 2.15 },
+    { id: "ke-2e", name: "B5 · Ngang cuối (6 kệ · 5T)", zone: "KHU B · 6 KỆ × 5 TẦNG", x1: 63, x2: 357, y1: 1056, y2: 1101, levels: 5, bays: 6, color: 0x4f789a, edge: 0x2d4f6b, hex: "#426c92", labelY: 3.72, labelW: 2.35 },
     { id: "ke-2f", name: "B6 · Ngang đầu B3–B4 (5T)", zone: "KHU B · KỆ 5 TẦNG", x1: 239, x2: 357, y1: 706, y2: 751, levels: 5, bays: 2, color: 0x4f789a, edge: 0x2d4f6b, hex: "#426c92", labelY: 3.72, labelW: 2.25 }
   ];
 
