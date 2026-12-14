@@ -29,7 +29,7 @@
   const numFmt = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 2 });
 
   // Link Apps Script Web App đồng bộ vị trí kệ 3D giữa mọi máy tính & điện thoại
-  const CLOUD_SYNC_URL = "https://script.google.com/macros/s/AKfycbz45ey4LLfA-cvKGuyX2faD1QijdAENviFtrtskhJNQEdl-WQsunugjpIWMcGYIoEU/exec";
+  const CLOUD_SYNC_URL = "https://script.google.com/macros/s/AKfycbwXlccXvdYa8E8P2eDC5azLqvYVPcJf-Zf_PI-ZW5K1h5juM0LPwHk-57mCXkHz6TLX/exec";
   const STORAGE_KEY = "vtp-shelf-assignments-v1";
   const ALL_ZONES = [...SHELF_SPECS];
   let cloudSyncTimer = null;
