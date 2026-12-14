@@ -487,10 +487,10 @@
     // Vạch sơn vàng ngang hành lang chính (sát mép nền trắng y=439)
     addBox(ROOM_W - 0.8, 0.005, 0.035, 0, 0.003, pz(439), yellowLineMat, false);
 
-    // Tường bao thực tế (cửa mở nằm trên tường bên trái x=60, cạnh đầu Kệ 1)
+    // Tường bao thấp (cao 0.20m dưới mặt tầng 1 để không che khuất & dễ bấm chọn ô tầng dưới cùng)
     const addWall = (w, d, x, z) => {
-      addBox(w, 0.95, d, x, 0.475, z, wallMat);
-      addBox(w + 0.015, 0.16, d + 0.015, x, 0.08, z, baseWallMat, false);
+      addBox(w, 0.20, d, x, 0.10, z, wallMat);
+      addBox(w + 0.015, 0.06, d + 0.015, x, 0.03, z, baseWallMat, false);
     };
     const leftWallLen = ((1101 - 90) * 10.2) / 503;
     addWall(0.11, leftWallLen, px(60), pz((90 + 1101) / 2)); // Tường trái (chừa cửa từ y=24..90)
