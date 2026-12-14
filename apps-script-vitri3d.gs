@@ -9,6 +9,7 @@
  *    (Giữ nguyên link Web App cũ, không cần sửa gì thêm trên web!)
  */
 
+const SPREADSHEET_ID = "1MZc2w_GY5RS0oMwVcBcfo9NN1l0m54j7q57GlGacKAw";
 const TARGET_SHEET_ID = 1187856519; // Sheet5 (gid=1187856519)
 const FALLBACK_SHEET_NAME = "Sheet5";
 
@@ -25,7 +26,7 @@ const TABLE_HEADERS = [
 ];
 
 function getTargetSheet() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
   const sheets = ss.getSheets();
   for (let i = 0; i < sheets.length; i++) {
     if (sheets[i].getSheetId() === TARGET_SHEET_ID) {
