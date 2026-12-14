@@ -52,6 +52,50 @@
 
   let assignments = loadAssignments();
 
+  function buildSyncRows() {
+    const stockByCode = new Map();
+    (latestPayload.stock || []).forEach((r) => {
+      if (!r.code) return;
+      if (!stockByCode.has(r.code)) stockByCode.set(r.code, []);
+      stockByCode.get(r.code).push(r);
+    });
+    const zoneById = new Map(ALL_ZONES.map((z) => [z.id, z]));
+    const out = [];
+    Object.entries(assignments.items || {}).forEach(([code, entry]) => {
+      const allocs = normalizeItemAllocations(entry);
+      if (!allocs.length) return;
+      const codeRows = stockByCode.get(code) || [];
+      const sample = codeRows[0] || {};
+      const actualTotal = codeRows.reduce((s, r) => s + Math.max(0, r.total || 0), 0);
+      const batches = [...new Set(codeRows.map((r) => r.batch).filter(Boolean))].join(", ");
+      allocs.forEach((al) => {
+        const z = zoneById.get(al.zoneId);
+        const zoneName = z ? z.name : al.zoneId;
+        const bayLabel = al.bay > 0 ? `Kệ ${al.bay}` : "Tất cả";
+        const levelLabel = al.level > 0 ? `Tầng ${al.level}` : "Tất cả";
+        const qtyVal = al.qty === null ? actualTotal : al.qty;
+        out.push([
+          zoneName,
+          bayLabel,
+          levelLabel,
+          code,
+          sample.name || "",
+          batches || sample.batch || "",
+          qtyVal,
+          sample.unit || "",
+          sample.group || ""
+        ]);
+      });
+    });
+    out.sort((a, b) =>
+      String(a[0]).localeCompare(String(b[0]), "vi") ||
+      String(a[1]).localeCompare(String(b[1]), "vi", { numeric: true }) ||
+      String(a[2]).localeCompare(String(b[2]), "vi", { numeric: true }) ||
+      String(a[3]).localeCompare(String(b[3]), "vi")
+    );
+    return out;
+  }
+
   function saveAssignments() {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(assignments)); } catch {}
     if (!CLOUD_SYNC_URL) return;
@@ -59,9 +103,15 @@
     updateTelemetry((latestPayload.stock || []).length);
     clearTimeout(cloudSyncTimer);
     cloudSyncTimer = setTimeout(() => {
+      const payload = {
+        items: assignments.items || {},
+        groups: assignments.groups || {},
+        removed: assignments.removed || {},
+        rows: buildSyncRows()
+      };
       fetch(CLOUD_SYNC_URL, {
         method: "POST",
-        body: JSON.stringify(assignments)
+        body: JSON.stringify(payload)
       })
         .then(() => {
           cloudStatusText = "☁ Đã đồng bộ Google Sheets";
