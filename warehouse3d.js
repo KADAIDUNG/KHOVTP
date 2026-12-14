@@ -52,22 +52,40 @@
 
   let assignments = loadAssignments();
 
+  function makeItemKey(code, batch) {
+    const c = String(code || "").trim();
+    if (!c) return "";
+    const b = String(batch || "").trim();
+    return `${c}||${b}`;
+  }
+
+  function parseItemKey(key) {
+    const raw = String(key || "");
+    const idx = raw.indexOf("||");
+    if (idx === -1) return { code: raw.trim(), batch: "" };
+    return { code: raw.slice(0, idx).trim(), batch: raw.slice(idx + 2).trim() };
+  }
+
   function buildSyncRows() {
+    const stockByKey = new Map();
     const stockByCode = new Map();
     (latestPayload.stock || []).forEach((r) => {
       if (!r.code) return;
+      const k = makeItemKey(r.code, r.batch);
+      if (!stockByKey.has(k)) stockByKey.set(k, []);
+      stockByKey.get(k).push(r);
       if (!stockByCode.has(r.code)) stockByCode.set(r.code, []);
       stockByCode.get(r.code).push(r);
     });
     const zoneById = new Map(ALL_ZONES.map((z) => [z.id, z]));
     const out = [];
-    Object.entries(assignments.items || {}).forEach(([code, entry]) => {
+    Object.entries(assignments.items || {}).forEach(([itemKey, entry]) => {
       const allocs = normalizeItemAllocations(entry);
       if (!allocs.length) return;
-      const codeRows = stockByCode.get(code) || [];
-      const sample = codeRows[0] || {};
-      const actualTotal = codeRows.reduce((s, r) => s + Math.max(0, r.total || 0), 0);
-      const batches = [...new Set(codeRows.map((r) => r.batch).filter(Boolean))].join(", ");
+      const { code, batch } = parseItemKey(itemKey);
+      const matchedRows = stockByKey.get(itemKey) || (!itemKey.includes("||") ? stockByCode.get(code) : null) || [];
+      const sample = matchedRows[0] || {};
+      const actualTotal = matchedRows.reduce((s, r) => s + Math.max(0, r.total || 0), 0);
       allocs.forEach((al) => {
         const z = zoneById.get(al.zoneId);
         const zoneName = z ? z.name : al.zoneId;
@@ -80,7 +98,7 @@
           levelLabel,
           code,
           sample.name || "",
-          batches || sample.batch || "",
+          batch || sample.batch || "",
           qtyVal,
           sample.unit || "",
           sample.group || ""
@@ -91,7 +109,8 @@
       String(a[0]).localeCompare(String(b[0]), "vi") ||
       String(a[1]).localeCompare(String(b[1]), "vi", { numeric: true }) ||
       String(a[2]).localeCompare(String(b[2]), "vi", { numeric: true }) ||
-      String(a[3]).localeCompare(String(b[3]), "vi")
+      String(a[3]).localeCompare(String(b[3]), "vi") ||
+      String(a[5]).localeCompare(String(b[5]), "vi")
     );
     return out;
   }
@@ -225,7 +244,7 @@
   let activeInspectorBay = 0;
   let activeInspectorLevel = 0;
   let inspectorAddOpen = false;
-  let inspectorAddSelectedCode = "";
+  let inspectorAddSelectedKey = "";
 
   let initialized = false;
   let visible = false;
@@ -249,7 +268,7 @@
   let cellDataMap = new Map();
   let searchIndex = [];
   let highlightedCrate = null;
-  let highlightedCode = "";
+  let highlightedKey = "";
   let zoneDataMap = new Map();
   let latestPayload = { stock: [], movements: [] };
 
@@ -677,16 +696,17 @@
         autoGroupZone.set(g, allZones[idx % allZones.length].id);
       });
 
-    // Gom tổng tồn thực tế theo mã vật tư để phân bổ chính xác theo số lượng
-    const rowsByCode = new Map();
+    // Gom tổng tồn thực tế theo Key = Mã vật tư + Lô để tách riêng từng lô khi sắp xếp
+    const rowsByKey = new Map();
     const uncodedRows = [];
     rows.forEach((r) => {
       if (!r.code) {
         uncodedRows.push(r);
         return;
       }
-      if (!rowsByCode.has(r.code)) rowsByCode.set(r.code, []);
-      rowsByCode.get(r.code).push(r);
+      const key = makeItemKey(r.code, r.batch);
+      if (!rowsByKey.has(key)) rowsByKey.set(key, []);
+      rowsByKey.get(key).push(r);
     });
 
     function pushRowToBucket(targetId, targetBay, targetLevel, rowObj, isExplicit = false) {
@@ -707,29 +727,28 @@
       target.units.set(u, (target.units.get(u) || 0) + (rowObj.total || 0));
     }
 
-    // Phân bổ các dòng có mã vật tư (hỗ trợ chia 1 mã ra nhiều ô kệ/tầng theo SL thực tế)
-    rowsByCode.forEach((codeRows, code) => {
-      const sample = codeRows[0];
+    // Phân bổ từng cặp (Mã vật tư + Lô) độc lập theo SL thực tế
+    rowsByKey.forEach((keyRows, itemKey) => {
+      const sample = keyRows[0];
       const g = sample.group || "Chưa phân nhóm";
       const groupSlot = parseSlot(assignments.groups[g]);
       const defaultZoneId = groupSlot.zoneId || autoGroupZone.get(g) || allZones[0].id;
       const defaultLevel = groupSlot.zoneId ? groupSlot.level : 0;
 
-      const allocs = normalizeItemAllocations(assignments.items[code]);
+      const allocs = normalizeItemAllocations(assignments.items[itemKey]);
       if (!allocs.length) {
-        if (assignments.removed && assignments.removed[code]) return;
-        codeRows.forEach((r) => pushRowToBucket(defaultZoneId, 0, defaultLevel, r, false));
+        if (assignments.removed && assignments.removed[itemKey]) return;
+        keyRows.forEach((r) => pushRowToBucket(defaultZoneId, 0, defaultLevel, r, false));
         return;
       }
 
       if (allocs.length === 1 && allocs[0].qty === null) {
-        codeRows.forEach((r) => pushRowToBucket(allocs[0].zoneId, allocs[0].bay, allocs[0].level, r, true));
+        keyRows.forEach((r) => pushRowToBucket(allocs[0].zoneId, allocs[0].bay, allocs[0].level, r, true));
         return;
       }
 
-      const actualTotal = codeRows.reduce((s, r) => s + Math.max(0, r.total || 0), 0);
-      const totalBlocked = codeRows.reduce((s, r) => s + Math.max(0, r.blocked || 0), 0);
-      const batches = [...new Set(codeRows.map((r) => r.batch).filter(Boolean))].join(", ");
+      const actualTotal = keyRows.reduce((s, r) => s + Math.max(0, r.total || 0), 0);
+      const totalBlocked = keyRows.reduce((s, r) => s + Math.max(0, r.blocked || 0), 0);
       let remaining = actualTotal;
 
       allocs.forEach((al) => {
@@ -740,16 +759,14 @@
         remaining = Number((remaining - take).toFixed(4));
         pushRowToBucket(al.zoneId, al.bay, al.level, {
           ...sample,
-          batch: batches || sample.batch,
           total: take,
           blocked: totalBlocked > 0 && actualTotal > 0 ? Number(((totalBlocked * take) / actualTotal).toFixed(4)) : 0
         }, true);
       });
 
-      if (remaining > 0.0001 && !(assignments.removed && assignments.removed[code])) {
+      if (remaining > 0.0001 && !(assignments.removed && assignments.removed[itemKey])) {
         pushRowToBucket(defaultZoneId, 0, defaultLevel, {
           ...sample,
-          batch: batches || sample.batch,
           total: remaining,
           blocked: totalBlocked > 0 && actualTotal > 0 ? Number(((totalBlocked * remaining) / actualTotal).toFixed(4)) : 0
         }, false);
@@ -968,7 +985,7 @@
 
   function clearHighlight() {
     highlightedCrate = null;
-    highlightedCode = "";
+    highlightedKey = "";
     if (highlightGroup) {
       while (highlightGroup.children.length) highlightGroup.remove(highlightGroup.children.pop());
     }
@@ -978,7 +995,7 @@
   function focusCrateEntry(entry) {
     if (!entry || !entry.crate) return;
     highlightedCrate = entry.crate;
-    highlightedCode = entry.code;
+    highlightedKey = makeItemKey(entry.code, entry.batch);
     autoTour = false;
     const tourBtn = document.getElementById("btn3dAutoTour");
     if (tourBtn) tourBtn.classList.remove("is-active");
@@ -1011,7 +1028,7 @@
     camState.desiredSpherical.radius = 5.4;
     camState.desiredSpherical.phi = 1.05;
 
-    openInspector(entry.zoneId, entry.level, entry.code, entry.bay || 0);
+    openInspector(entry.zoneId, entry.level, highlightedKey, entry.bay || 0);
   }
 
   function normalizeText(str) {
@@ -1042,7 +1059,7 @@
         normalizeText(item.name).includes(q) ||
         normalizeText(item.batch).includes(q);
       if (!hit) continue;
-      const key = `${item.code}|||${item.zoneId}|||${item.level}`;
+      const key = `${item.code}|||${item.batch}|||${item.zoneId}|||${item.bay || 0}|||${item.level}`;
       if (seen.has(key)) continue;
       seen.add(key);
       matches.push(item);
@@ -1079,11 +1096,11 @@
     `;
   }
 
-  function getStockRemainingByCode(code) {
-    const matched = (latestPayload.stock || []).filter((x) => x.code === code);
+  function getStockRemainingByKey(itemKey) {
+    const matched = (latestPayload.stock || []).filter((x) => makeItemKey(x.code, x.batch) === itemKey);
     const actualTotal = Number(matched.reduce((s, x) => s + Math.max(0, x.total || 0), 0).toFixed(4));
     const unit = (matched.find((x) => x.unit) || {}).unit || "";
-    const allocs = normalizeItemAllocations(assignments.items[code]);
+    const allocs = normalizeItemAllocations(assignments.items[itemKey]);
     const used = Number(allocs.reduce((s, a) => s + (a.qty === null ? actualTotal : a.qty), 0).toFixed(4));
     const remain = Math.max(0, Number((actualTotal - used).toFixed(4)));
     return { actualTotal, used, remain, unit };
@@ -1108,14 +1125,14 @@
     showCellOutline(cellSelectOutline, match || null);
   }
 
-  function openInspector(zoneId, levelFilter = 0, focusCode = "", bayFilter = 0) {
+  function openInspector(zoneId, levelFilter = 0, focusKey = "", bayFilter = 0) {
     const info = zoneDataMap.get(zoneId);
     if (!info || !inspectorEl) return;
 
     const changedCell = activeInspectorZone !== zoneId || activeInspectorBay !== bayFilter || activeInspectorLevel !== levelFilter;
     if (changedCell) {
       inspectorAddOpen = false;
-      inspectorAddSelectedCode = "";
+      inspectorAddSelectedKey = "";
     }
 
     activeInspectorZone = zoneId;
@@ -1143,7 +1160,7 @@
     if (isCellView) {
       scopedRows = cellDataMap.get(`${zoneId}|${activeInspectorBay}|${activeInspectorLevel}`) || [];
     } else if (activeInspectorLevel) {
-      scopedRows = info.rows.filter((r) => r._assignedLevel === activeInspectorLevel || (r._assignedLevel === 0 && focusCode && r.code === focusCode));
+      scopedRows = info.rows.filter((r) => r._assignedLevel === activeInspectorLevel || (r._assignedLevel === 0 && focusKey && makeItemKey(r.code, r.batch) === focusKey));
     }
 
     const modeTabsHtml = (maxLevels > 1 || maxBays > 1) ? `
@@ -1169,26 +1186,29 @@
       .map(([u, q]) => `<span class="hud-chip"><strong>${numFmt.format(q)}</strong> ${escapeHtml(u)}</span>`)
       .join("");
 
-    const activeCode = focusCode || highlightedCode;
+    const activeKey = focusKey || highlightedKey;
     const topItems = [...scopedRows]
       .sort((a, b) => {
-        const aHit = activeCode && a.code === activeCode ? 1 : 0;
-        const bHit = activeCode && b.code === activeCode ? 1 : 0;
+        const aHit = activeKey && makeItemKey(a.code, a.batch) === activeKey ? 1 : 0;
+        const bHit = activeKey && makeItemKey(b.code, b.batch) === activeKey ? 1 : 0;
         return bHit - aHit || (b.total || 0) - (a.total || 0);
       })
       .slice(0, 20)
-      .map((r) => `
-        <div class="hud-item-row ${activeCode && r.code === activeCode ? "is-found" : ""}">
+      .map((r) => {
+        const itemKey = makeItemKey(r.code, r.batch);
+        return `
+        <div class="hud-item-row ${activeKey && itemKey === activeKey ? "is-found" : ""}">
           <div style="min-width:0;flex:1">
             <strong>${escapeHtml(r.code || "—")}${!isCellView && r._assignedBay ? ` · Ô${r._assignedBay}` : ""}${!isCellView && r._assignedLevel ? ` · T${r._assignedLevel}` : ""}</strong>
             <small>${escapeHtml(r.name || "Chưa có tên")} · Lô ${escapeHtml(r.batch || "—")}</small>
           </div>
           <div class="hud-item-right">
             <span>${numFmt.format(r.total || 0)} ${escapeHtml(r.unit || "")}</span>
-            ${r.code ? `<button type="button" class="hud-item-remove" data-3d-remove-code="${escapeHtml(r.code)}" data-3d-remove-explicit="${r._isExplicit ? "1" : "0"}" data-3d-remove-bay="${r._assignedBay || 0}" data-3d-remove-level="${r._assignedLevel || 0}" title="Xóa vật tư khỏi kệ">✕</button>` : ""}
+            ${itemKey ? `<button type="button" class="hud-item-remove" data-3d-remove-key="${escapeHtml(itemKey)}" data-3d-remove-explicit="${r._isExplicit ? "1" : "0"}" data-3d-remove-bay="${r._assignedBay || 0}" data-3d-remove-level="${r._assignedLevel || 0}" title="Xóa vật tư khỏi kệ">✕</button>` : ""}
           </div>
         </div>
-      `).join("");
+      `;
+      }).join("");
 
     // Form "+ Thêm vật tư vào ô này" ngay trong Inspector
     const targetBay = activeInspectorBay || 1;
@@ -1247,37 +1267,39 @@
     const seen = new Set();
     const candidates = [];
     for (const r of latestPayload.stock || []) {
-      if (!r.code || seen.has(r.code)) continue;
-      seen.add(r.code);
-      if (q && !normalizeText(r.code).includes(q) && !normalizeText(r.name).includes(q)) continue;
-      const st = getStockRemainingByCode(r.code);
+      const itemKey = makeItemKey(r.code, r.batch);
+      if (!itemKey || seen.has(itemKey)) continue;
+      seen.add(itemKey);
+      if (q && !normalizeText(r.code).includes(q) && !normalizeText(r.name).includes(q) && !normalizeText(r.batch).includes(q)) continue;
+      const st = getStockRemainingByKey(itemKey);
       if (st.actualTotal <= 0) continue;
-      candidates.push({ code: r.code, name: r.name, ...st });
-      if (candidates.length >= 12) break;
+      candidates.push({ itemKey, code: r.code, batch: r.batch || "", name: r.name, ...st });
+      if (candidates.length >= 16) break;
     }
     if (!candidates.length) {
-      listEl.innerHTML = '<div class="hud-add-empty">Không tìm thấy mã vật tư phù hợp.</div>';
+      listEl.innerHTML = '<div class="hud-add-empty">Không tìm thấy mã vật tư / lô phù hợp.</div>';
       return;
     }
     listEl.innerHTML = candidates.map((c) => `
-      <button type="button" class="hud-add-opt" data-add-pick="${escapeHtml(c.code)}">
-        <div><strong>${escapeHtml(c.code)}</strong><small>${escapeHtml(c.name || "Chưa có tên")}</small></div>
+      <button type="button" class="hud-add-opt" data-add-pick="${escapeHtml(c.itemKey)}">
+        <div><strong>${escapeHtml(c.code)}${c.batch ? ` · Lô ${escapeHtml(c.batch)}` : ""}</strong><small>${escapeHtml(c.name || "Chưa có tên")}</small></div>
         <span>Còn ${numFmt.format(c.remain)}/${numFmt.format(c.actualTotal)} ${escapeHtml(c.unit)}</span>
       </button>
     `).join("");
   }
 
-  function pickInspectorAddMaterial(code) {
-    inspectorAddSelectedCode = code;
-    const sample = (latestPayload.stock || []).find((x) => x.code === code);
-    const st = getStockRemainingByCode(code);
+  function pickInspectorAddMaterial(itemKey) {
+    inspectorAddSelectedKey = itemKey;
+    const { code, batch } = parseItemKey(itemKey);
+    const sample = (latestPayload.stock || []).find((x) => makeItemKey(x.code, x.batch) === itemKey);
+    const st = getStockRemainingByKey(itemKey);
     const selBox = document.getElementById("hud3dAddSelected");
     const infoEl = document.getElementById("hud3dAddSelInfo");
     const qtyEl = document.getElementById("hud3dAddQty");
     const unitEl = document.getElementById("hud3dAddUnit");
     const sugEl = document.getElementById("hud3dAddSuggest");
     if (!selBox || !qtyEl) return;
-    infoEl.innerHTML = `<strong>${escapeHtml(code)}</strong> · ${escapeHtml(sample?.name || "")} <small>(Còn lại: ${numFmt.format(st.remain)} ${escapeHtml(st.unit)})</small>`;
+    infoEl.innerHTML = `<strong>${escapeHtml(code)}</strong>${batch ? ` · Lô <strong>${escapeHtml(batch)}</strong>` : ""} · ${escapeHtml(sample?.name || "")} <small>(Còn lại: ${numFmt.format(st.remain)} ${escapeHtml(st.unit)})</small>`;
     qtyEl.max = st.remain;
     qtyEl.value = st.remain > 0 ? st.remain : 0;
     if (unitEl) unitEl.textContent = st.unit;
@@ -1287,9 +1309,9 @@
   }
 
   function commitInspectorAddMaterial() {
-    if (!inspectorAddSelectedCode || !activeInspectorZone) return;
+    if (!inspectorAddSelectedKey || !activeInspectorZone) return;
     const qtyEl = document.getElementById("hud3dAddQty");
-    const st = getStockRemainingByCode(inspectorAddSelectedCode);
+    const st = getStockRemainingByKey(inspectorAddSelectedKey);
     let qty = Number(qtyEl && qtyEl.value);
     if (!Number.isFinite(qty) || qty <= 0) {
       alert("Vui lòng nhập số lượng lớn hơn 0.");
@@ -1297,13 +1319,13 @@
     }
     if (qty > st.remain) qty = st.remain;
     if (qty <= 0) {
-      alert("Mã vật tư này đã được phân bổ hết số lượng tồn thực tế.");
+      alert("Lô vật tư này đã được phân bổ hết số lượng tồn thực tế.");
       return;
     }
 
     const targetBay = activeInspectorBay || 1;
     const targetLvl = activeInspectorLevel || 1;
-    const current = normalizeItemAllocations(assignments.items[inspectorAddSelectedCode]).map((a) => ({
+    const current = normalizeItemAllocations(assignments.items[inspectorAddSelectedKey]).map((a) => ({
       ...a,
       qty: a.qty === null ? st.actualTotal : a.qty
     }));
@@ -1315,11 +1337,11 @@
       current.push({ zoneId: activeInspectorZone, bay: targetBay, level: targetLvl, qty });
     }
 
-    assignments.items[inspectorAddSelectedCode] = current;
-    if (assignments.removed) delete assignments.removed[inspectorAddSelectedCode];
+    assignments.items[inspectorAddSelectedKey] = current;
+    if (assignments.removed) delete assignments.removed[inspectorAddSelectedKey];
     saveAssignments();
     inspectorAddOpen = false;
-    inspectorAddSelectedCode = "";
+    inspectorAddSelectedKey = "";
     rebuildCargoOnShelves();
   }
 
@@ -1558,13 +1580,13 @@
       inspectorBodyEl.addEventListener("click", (e) => {
         if (e.target.closest("#hud3dOpenAdd")) {
           inspectorAddOpen = true;
-          inspectorAddSelectedCode = "";
+          inspectorAddSelectedKey = "";
           openInspector(activeInspectorZone, activeInspectorLevel, "", activeInspectorBay);
           return;
         }
         if (e.target.closest("#hud3dCancelAdd")) {
           inspectorAddOpen = false;
-          inspectorAddSelectedCode = "";
+          inspectorAddSelectedKey = "";
           openInspector(activeInspectorZone, activeInspectorLevel, "", activeInspectorBay);
           return;
         }
@@ -1577,24 +1599,24 @@
           commitInspectorAddMaterial();
           return;
         }
-        const remBtn = e.target.closest("[data-3d-remove-code]");
+        const remBtn = e.target.closest("[data-3d-remove-key]");
         if (remBtn && activeInspectorZone) {
-          const code = remBtn.dataset["3dRemoveCode"];
+          const itemKey = remBtn.dataset["3dRemoveKey"];
           const isExp = remBtn.dataset["3dRemoveExplicit"] === "1";
           const rBay = Number(remBtn.dataset["3dRemoveBay"]) || 0;
           const rLvl = Number(remBtn.dataset["3dRemoveLevel"]) || 0;
           if (!assignments.removed) assignments.removed = {};
           if (isExp) {
-            const current = normalizeItemAllocations(assignments.items[code]).filter(
+            const current = normalizeItemAllocations(assignments.items[itemKey]).filter(
               (a) => !(a.zoneId === activeInspectorZone && a.bay === rBay && a.level === rLvl)
             );
-            if (current.length) assignments.items[code] = current;
+            if (current.length) assignments.items[itemKey] = current;
             else {
-              delete assignments.items[code];
-              assignments.removed[code] = true;
+              delete assignments.items[itemKey];
+              assignments.removed[itemKey] = true;
             }
           } else {
-            assignments.removed[code] = true;
+            assignments.removed[itemKey] = true;
           }
           saveAssignments();
           rebuildCargoOnShelves();
@@ -1610,18 +1632,19 @@
             : (info ? (activeInspectorLevel ? info.rows.filter((r) => r._assignedLevel === activeInspectorLevel) : info.rows) : []);
           if (!assignments.removed) assignments.removed = {};
           list.forEach((r) => {
-            if (!r.code) return;
+            const itemKey = makeItemKey(r.code, r.batch);
+            if (!itemKey) return;
             if (r._isExplicit) {
-              const current = normalizeItemAllocations(assignments.items[r.code]).filter(
+              const current = normalizeItemAllocations(assignments.items[itemKey]).filter(
                 (a) => !(a.zoneId === activeInspectorZone && (!isCell || (a.bay === activeInspectorBay && a.level === activeInspectorLevel)))
               );
-              if (current.length) assignments.items[r.code] = current;
+              if (current.length) assignments.items[itemKey] = current;
               else {
-                delete assignments.items[r.code];
-                assignments.removed[r.code] = true;
+                delete assignments.items[itemKey];
+                assignments.removed[itemKey] = true;
               }
             } else {
-              assignments.removed[r.code] = true;
+              assignments.removed[itemKey] = true;
             }
           });
           saveAssignments();
@@ -1767,6 +1790,8 @@
   window.Warehouse3D = {
     ZONES: ALL_ZONES.map((z) => ({ id: z.id, name: z.name, zone: z.zone, levels: z.levels || 0 })),
     parseSlot,
+    makeItemKey,
+    parseItemKey,
     getAssignments() {
       return { items: { ...assignments.items }, groups: { ...assignments.groups } };
     },

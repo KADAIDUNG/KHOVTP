@@ -1160,8 +1160,19 @@ function renderDailyPage() {
 /* =========================================================
    Slide-over 20-Column ZMM07 Detail Drawer
    ========================================================= */
-function getMaterialActualStock(code) {
-  const matched = state.stock.filter((x) => x.code === code);
+function makeMaterialKey(code, batch) {
+  if (window.Warehouse3D && typeof window.Warehouse3D.makeItemKey === "function") {
+    return window.Warehouse3D.makeItemKey(code, batch);
+  }
+  const c = String(code || "").trim();
+  if (!c) return "";
+  return `${c}||${String(batch || "").trim()}`;
+}
+
+function getMaterialActualStock(itemKey) {
+  const matched = String(itemKey || "").includes("||")
+    ? state.stock.filter((x) => makeMaterialKey(x.code, x.batch) === itemKey)
+    : state.stock.filter((x) => x.code === itemKey);
   const total = matched.reduce((s, x) => s + Math.max(0, x.total || 0), 0);
   const unit = (matched.find((x) => x.unit) || {}).unit || "";
   return { total: Number(total.toFixed(4)), unit };
@@ -1235,15 +1246,16 @@ function openMaterialDrawer(rowId) {
     </div>
   `;
 
-  const actual = r.code ? getMaterialActualStock(r.code) : { total: 0, unit: "" };
+  const itemKey = r.code ? makeMaterialKey(r.code, r.batch) : "";
+  const actual = itemKey ? getMaterialActualStock(itemKey) : { total: 0, unit: "" };
 
   byId("drawerBody").innerHTML = `
-    ${r.code && window.Warehouse3D ? `
-      <div class="drawer-shelf-box" id="drawerAllocBox" data-code="${escapeHtml(r.code)}">
+    ${itemKey && window.Warehouse3D ? `
+      <div class="drawer-shelf-box" id="drawerAllocBox" data-code="${escapeHtml(itemKey)}">
         <div class="shelf-assign-head">
-          <strong style="font-size:12px;color:var(--brand-dark)">Phân bổ vị trí kệ 3D (Tồn thực tế: ${numFmt.format(actual.total)} ${escapeHtml(actual.unit)})</strong>
+          <strong style="font-size:12px;color:var(--brand-dark)">Phân bổ vị trí kệ 3D${r.batch ? ` · Lô ${escapeHtml(r.batch)}` : ""} (Tồn thực tế: ${numFmt.format(actual.total)} ${escapeHtml(actual.unit)})</strong>
         </div>
-        ${buildAllocRowsHtml(r.code, actual.total, actual.unit, true)}
+        ${buildAllocRowsHtml(itemKey, actual.total, actual.unit, true)}
       </div>
     ` : ""}
     <div class="drawer-kpis">
@@ -1365,28 +1377,29 @@ function renderShelfModalBody() {
     return;
   }
 
-  // Tab: Theo Mã vật tư (hỗ trợ chia 1 mã ra nhiều kệ/tầng theo SL thực tế)
+  // Tab: Theo Mã vật tư + Lô (tách riêng từng lô độc lập theo SL thực tế)
   const itemMap = new Map();
   state.stock.forEach((r) => {
     if (!r.code) return;
-    if (!itemMap.has(r.code)) {
-      itemMap.set(r.code, { code: r.code, name: r.name, group: r.group || "Chưa phân nhóm", total: 0, unit: r.unit || "" });
+    const itemKey = makeMaterialKey(r.code, r.batch);
+    if (!itemMap.has(itemKey)) {
+      itemMap.set(itemKey, { itemKey, code: r.code, batch: r.batch || "", name: r.name, group: r.group || "Chưa phân nhóm", total: 0, unit: r.unit || "" });
     }
-    const entry = itemMap.get(r.code);
+    const entry = itemMap.get(itemKey);
     entry.total = Number((entry.total + Math.max(0, r.total || 0)).toFixed(4));
     if (!entry.unit && r.unit) entry.unit = r.unit;
   });
   const items = [...itemMap.values()]
-    .filter((it) => !q || it.code.toLocaleLowerCase("vi").includes(q) || it.name.toLocaleLowerCase("vi").includes(q) || it.group.toLocaleLowerCase("vi").includes(q))
+    .filter((it) => !q || it.code.toLocaleLowerCase("vi").includes(q) || it.batch.toLocaleLowerCase("vi").includes(q) || it.name.toLocaleLowerCase("vi").includes(q) || it.group.toLocaleLowerCase("vi").includes(q))
     .sort((a, b) => {
-      const aSet = window.Warehouse3D.getItemAllocations(a.code).length ? 1 : 0;
-      const bSet = window.Warehouse3D.getItemAllocations(b.code).length ? 1 : 0;
-      return bSet - aSet || a.code.localeCompare(b.code, "vi");
+      const aSet = window.Warehouse3D.getItemAllocations(a.itemKey).length ? 1 : 0;
+      const bSet = window.Warehouse3D.getItemAllocations(b.itemKey).length ? 1 : 0;
+      return bSet - aSet || a.code.localeCompare(b.code, "vi") || a.batch.localeCompare(b.batch, "vi");
     });
 
   const shown = items.slice(0, 80);
   body.innerHTML = shown.length ? shown.map((it) => {
-    const allocs = window.Warehouse3D.getItemAllocations(it.code);
+    const allocs = window.Warehouse3D.getItemAllocations(it.itemKey);
     const sumAlloc = Number(allocs.reduce((s, a) => s + (a.qty === null ? it.total : a.qty), 0).toFixed(4));
     const remain = Number((it.total - sumAlloc).toFixed(4));
     const pillClass = !allocs.length ? "" : (remain < -0.0001 ? "is-over" : remain <= 0.0001 ? "is-full" : "is-partial");
@@ -1398,16 +1411,16 @@ function renderShelfModalBody() {
       <div class="shelf-assign-row ${allocs.length ? "is-assigned" : ""}">
         <div class="shelf-assign-head">
           <div class="shelf-assign-info">
-            <strong title="${escapeHtml(it.name)}">${escapeHtml(it.code)} · ${escapeHtml(it.name || "Chưa có tên")}</strong>
+            <strong title="${escapeHtml(it.name)}">${escapeHtml(it.code)}${it.batch ? ` · Lô ${escapeHtml(it.batch)}` : ""} · ${escapeHtml(it.name || "Chưa có tên")}</strong>
             <small>${escapeHtml(it.group)}</small>
           </div>
           <span class="shelf-stock-pill ${pillClass}">${pillText}</span>
         </div>
-        ${buildAllocRowsHtml(it.code, it.total, it.unit, false)}
+        ${buildAllocRowsHtml(it.itemKey, it.total, it.unit, false)}
       </div>
     `;
-  }).join("") + (items.length > 80 ? `<p class="report-empty">Đang hiển thị 80/${numFmt.format(items.length)} mã. Nhập từ khóa để tìm nhanh mã cụ thể.</p>` : "")
-    : '<p class="report-empty">Không tìm thấy mã vật tư phù hợp.</p>';
+  }).join("") + (items.length > 80 ? `<p class="report-empty">Đang hiển thị 80/${numFmt.format(items.length)} mã/lô. Nhập từ khóa để tìm nhanh mã hoặc lô cụ thể.</p>` : "")
+    : '<p class="report-empty">Không tìm thấy mã vật tư / lô phù hợp.</p>';
 }
 
 /* =========================================================
@@ -1729,15 +1742,16 @@ function registerEvents() {
     refreshCallback();
   }
 
-  function refreshDrawerAllocBox(code) {
+  function refreshDrawerAllocBox(itemKey) {
     const box = byId("drawerAllocBox");
     if (!box) return;
-    const actual = getMaterialActualStock(code);
+    const actual = getMaterialActualStock(itemKey);
+    const parsed = window.Warehouse3D && window.Warehouse3D.parseItemKey ? window.Warehouse3D.parseItemKey(itemKey) : { batch: "" };
     box.innerHTML = `
       <div class="shelf-assign-head">
-        <strong style="font-size:12px;color:var(--brand-dark)">Phân bổ vị trí kệ 3D (Tồn thực tế: ${numFmt.format(actual.total)} ${escapeHtml(actual.unit)})</strong>
+        <strong style="font-size:12px;color:var(--brand-dark)">Phân bổ vị trí kệ 3D${parsed.batch ? ` · Lô ${escapeHtml(parsed.batch)}` : ""} (Tồn thực tế: ${numFmt.format(actual.total)} ${escapeHtml(actual.unit)})</strong>
       </div>
-      ${buildAllocRowsHtml(code, actual.total, actual.unit, true)}
+      ${buildAllocRowsHtml(itemKey, actual.total, actual.unit, true)}
     `;
   }
 
